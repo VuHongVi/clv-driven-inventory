@@ -213,7 +213,7 @@ python -m clv_inventory           # replay, customer model, results/metrics.json
 dbt build --select decision       # model output to decision tables, with every test
 ```
 
-**The report.** Open `powerbi/StockPlan.pbip` in Power BI Desktop and refresh. It reads the tables in `powerbi/data` from this repository over the web (choose *Anonymous* if asked). To use your own build, run `python -m clv_inventory.export` and set the parameter `DataFolder` to your local folder, with a backslash at the end.
+**The report.** Open `powerbi/StockPlan.pbip` in Power BI Desktop and refresh. It reads the tables in `powerbi/data` from this repository over the web. Power BI asks once for access: choose *Anonymous*. To use your own build, run `python -m clv_inventory.export` and set the parameter `DataFolder` to your local folder, with a backslash at the end.
 
 ## Repository
 
