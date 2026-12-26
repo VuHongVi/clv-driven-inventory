@@ -1,16 +1,20 @@
 /// Where the Parquet tables are. A folder that ends with a backslash, or a web address that ends with a slash.
-expression DataFolder = "D:\Vi\senior-da-portfolio\clv-driven-inventory\powerbi\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression DataFolder = "https://raw.githubusercontent.com/VuHongVi/clv-driven-inventory/main/powerbi/data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 39a6bbd2-4afe-5b19-8a38-29f590df08a6
 
 	annotation PBI_ResultType = Text
 
-/// Reads one table from DataFolder, from disk or from the web.
+/// Reads one table from DataFolder, from disk or from the web. One address for all tables, so Power BI asks for access once.
 expression LoadTable =
 		let
 		    Load = (name as text) as table =>
 		        let
-		            Path = DataFolder & name & ".parquet",
-		            File = if Text.StartsWith(DataFolder, "http") then Web.Contents(Path) else File.Contents(Path)
+		            FileName = name & ".parquet",
+		            File =
+		                if Text.StartsWith(DataFolder, "http") then
+		                    Binary.Buffer(Web.Contents(DataFolder, [RelativePath = FileName]))
+		                else
+		                    File.Contents(DataFolder & FileName)
 		        in
 		            Parquet.Document(File)
 		in

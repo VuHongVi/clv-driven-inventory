@@ -28,6 +28,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
+      - name: The numbers in the documents match the results
+        run: python ci/check_docs.py
       - name: The sample on which the authors of the customer model published their estimates
         run: python ingestion/download.py cdnow_customers_summary.csv
       - run: pytest -q

@@ -808,7 +808,7 @@ table _Measures
 		lineageTag: c1f85166-baa8-5c48-a7e6-00af0426567e
 
 	/// Context for the length of the list.
-	measure 'Call Note' = "of " & FORMAT ( [Key Customers], "#,0" ) & " key customers, who bring " & FORMAT ( [Key Customer Share], "0%" ) & " of sales"
+	measure 'Call Note' = "of " & FORMAT ( [Key Customers], "#,0" ) & " key customers, " & FORMAT ( [Key Customer Share], "0%" ) & " of known sales"
 		displayFolder: Text\Customers
 		lineageTag: 432f776f-caee-5b15-ab4a-96591472cb6a
 
