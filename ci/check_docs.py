@@ -1,4 +1,4 @@
-"""The numbers in the README and the executive report must be the ones in results/metrics.json.
+"""The numbers in the README, its figure and the executive report must be the ones in results/metrics.json.
 
 Run:  python ci/check_docs.py
 """
@@ -77,7 +77,13 @@ def expected_phrases(m: dict) -> dict[str, list[str]]:
         f"{customers['n_key']} customers bring {customers['key_share_of_sales']:.0%}",
         gbp(stock["bulk"]["sales_per_year_gbp"]),
     ]
-    return {"README.md": shared + readme, "docs/executive_report.md": shared + report}
+    figure = [f"Backtest on {past['n_dates']} dates"]
+    return {
+        "README.md": shared + readme,
+        "docs/executive_report.md": shared + report,
+        "docs/images/pipeline_dark.svg": figure,
+        "docs/images/pipeline_light.svg": figure,
+    }
 
 
 def main() -> None:

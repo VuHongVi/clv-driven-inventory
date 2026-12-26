@@ -51,38 +51,12 @@ And call the 72 silent key customers, half of them at random, so the calls prove
 
 ## Architecture and data pipeline
 
-```text
-  UCI Online Retail II                          1,067,371 rows, two sheets, Dec 2009 to Dec 2011
-          |
-          v
-+---------------------------------------------------------------------------------+
-|  INGESTION   Python     download, check the SHA-256, load every cell as it is   |
-+---------------------------------------------------------------------------------+
-          |
-          v
-+---------------------------------------------------------------------------------+
-|  STAGING       dbt      types, names, the repeated export flagged               |
-|  INTERMEDIATE  dbt      what each line means, which sale a credit note belongs  |
-|                         to, bulk orders found without looking ahead             |
-|  MART          dbt      star schema with enforced contracts                     |
-+---------------------------------------------------------------------------------+
-          |                                                        ^
-          v                                                        |  Parquet
-+---------------------------------------------------------------------------------+
-|  MODEL       Python     replay of the stock rules, one judge for all ideas,     |
-|                         customer model with a seasonal clock, backtests         |
-+---------------------------------------------------------------------------------+
-          |
-          v
-+---------------------------------------------------------------------------------+
-|  DECISION    dbt        savings, order list, call list: tested like the rest    |
-+---------------------------------------------------------------------------------+
-          |
-          v
-+---------------------------------------------------------------------------------+
-|  POWER BI    PBIP       5 pages, a live cost simulator, a product drill-through |
-+---------------------------------------------------------------------------------+
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline_dark.svg">
+  <img src="docs/images/pipeline_light.svg" width="100%" alt="Data pipeline. Python checks and loads the raw workbook. dbt builds staging, intermediate and mart tables in DuckDB. A Python model reads the star schema, replays 51 weeks of stock rules under one judge, and scores the customers with a seasonal model that is backtested on 7 dates. Its results go back to dbt as Parquet, where the decision tables are tested. Power BI shows them on 5 pages. GitHub Actions runs everything up to the decision tables on every change.">
+</picture>
+
+The coloured loop is the part that matters. The model reads the star schema, and its results go back through dbt, so the order list and the call list are tested like every other table.
 
 GitHub Actions runs all of it on every change, from the raw workbook to the decision tables, with 333 dbt tests and 44 Python tests. It then compares every number with the published ones in [`results/metrics.json`](results/metrics.json).
 
