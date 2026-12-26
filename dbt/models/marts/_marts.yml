@@ -1,0 +1,541 @@
+version: 2
+
+# Contracts are enforced: a renamed column or a changed type stops the build here instead of
+# breaking a report later.
+models:
+  - name: dim_date
+    description: One row per day of the months in the data.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: date_day
+        data_type: date
+        description: Calendar day.
+        data_tests: [not_null, unique]
+      - name: week_start_date
+        data_type: date
+        description: Monday of the week.
+        data_tests: [not_null]
+      - name: month_start_date
+        data_type: date
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: month_label
+        data_type: varchar
+        description: For example 'Nov 2011'.
+        data_tests: [not_null]
+      - name: quarter_label
+        data_type: varchar
+        description: For example '2011 Q4'.
+        data_tests: [not_null]
+      - name: calendar_year
+        data_type: integer
+        description: Year.
+        data_tests: [not_null]
+      - name: month_number
+        data_type: integer
+        description: >
+          1 to 12.
+        data_tests: [not_null]
+      - name: weekday_number
+        data_type: integer
+        description: >
+          1 is Monday, 7 is Sunday. The shop is closed on Saturdays.
+        data_tests: [not_null]
+      - name: is_after_last_complete_week
+        data_type: boolean
+        description: True for the last calendar week, in which the data ends on a Friday.
+        data_tests: [not_null]
+
+  - name: dim_country
+    description: Countries of the customers.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: country_key
+        data_type: varchar
+        description: Country as in the source.
+        data_tests: [not_null, unique]
+      - name: region
+        data_type: varchar
+        description: United Kingdom, Rest of Europe, Rest of the world or Unknown.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["United Kingdom", "Rest of Europe", "Rest of the world", Unknown]
+
+  - name: dim_product
+    description: One row per product code, also when it only appears in returns or stock counts.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - expression_is_true:
+          name: first_sale_is_not_after_last_sale
+          arguments:
+            expression: "first_sale_date <= last_sale_date or first_sale_date is null"
+    columns:
+      - name: product_key
+        data_type: varchar
+        description: Stock code in upper case.
+        data_tests: [not_null, unique]
+      - name: product_name
+        data_type: varchar
+        description: The name used on most invoice lines.
+        data_tests: [not_null]
+      - name: first_sale_date
+        data_type: date
+        description: Day of the first sale. Empty when the product was never sold.
+      - name: last_sale_date
+        data_type: date
+        description: Day of the last sale.
+      - name: median_price_gbp
+        data_type: double
+        description: Median selling price.
+        data_tests: [non_negative]
+      - name: sales_last_52w_gbp
+        data_type: double
+        description: Sales over the last 52 weeks.
+        data_tests: [not_null, non_negative]
+      - name: n_customers_last_52w
+        data_type: bigint
+        description: Known customers who bought it over the last 52 weeks.
+        data_tests: [not_null, non_negative]
+      - name: abc_class
+        data_type: varchar
+        description: >
+          A: the best sellers that make 80% of sales over 52 weeks. B: the next 15%. C: the last
+          5%.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [A, B, C, "Not sold in 52 weeks"]
+
+  - name: dim_customer
+    description: One row per customer, plus one row for sales whose customer is not recorded.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_key
+        data_type: varchar
+        description: Customer number.
+        data_tests: [not_null, unique]
+      - name: customer_label
+        data_type: varchar
+        description: Label for reports.
+        data_tests: [not_null]
+      - name: country_key
+        data_type: varchar
+        description: Country of the latest order. Joins to dim_country.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_country')"
+                field: country_key
+      - name: first_order_date
+        data_type: date
+        description: Day of the first order. Empty for the unknown customer.
+      - name: last_order_date
+        data_type: date
+        description: Day of the latest order.
+      - name: n_orders
+        data_type: bigint
+        description: Days with an order. Several invoices on one day count once.
+        data_tests: [not_null, non_negative]
+      - name: sales_gbp
+        data_type: double
+        description: Product sales over the whole period.
+        data_tests: [not_null, non_negative]
+      - name: sales_last_52w_gbp
+        data_type: double
+        description: Product sales over the last 52 weeks.
+        data_tests: [not_null, non_negative]
+      - name: value_tier
+        data_type: varchar
+        description: >
+          Key customer: in the top 20% by sales over the last 52 weeks.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Key customer", "Other active customer", "No order in 52 weeks", "Not recorded"]
+
+  - name: fct_order_line
+    description: >
+      Product sales. Grain: invoice line, without orders that were undone within 24 hours.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: line_id
+        data_type: varchar
+        description: Sheet and row number in the workbook.
+        data_tests: [not_null, unique]
+      - name: invoice_no
+        data_type: varchar
+        description: Invoice.
+        data_tests: [not_null]
+      - name: date_day
+        data_type: date
+        description: Day. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: customer_key
+        data_type: varchar
+        description: Customer, 'unknown' when not recorded. Joins to dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_customer')"
+                field: customer_key
+      - name: country_key
+        data_type: varchar
+        description: Joins to dim_country.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_country')"
+                field: country_key
+      - name: units
+        data_type: integer
+        description: Units sold.
+        data_tests: [not_null, non_negative]
+      - name: unit_price_gbp
+        data_type: double
+        description: Price per unit.
+        data_tests: [not_null, non_negative]
+      - name: sales_gbp
+        data_type: double
+        description: Units times price.
+        data_tests: [not_null, non_negative]
+      - name: is_bulk_order
+        data_type: boolean
+        description: >
+          True when the line is larger than 8 weeks of normal sales of the product and than 24
+          units.
+        data_tests: [not_null]
+
+  - name: fct_return_line
+    description: >
+      Returns. Grain: credit note line for a product, without undone orders. Units and value are
+      positive.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: line_id
+        data_type: varchar
+        description: Sheet and row number in the workbook.
+        data_tests: [not_null, unique]
+      - name: date_day
+        data_type: date
+        description: Day. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: customer_key
+        data_type: varchar
+        description: Customer, 'unknown' when not recorded. Joins to dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_customer')"
+                field: customer_key
+      - name: units
+        data_type: integer
+        description: Units returned.
+        data_tests: [not_null, non_negative]
+      - name: returned_gbp
+        data_type: double
+        description: Value credited.
+        data_tests: [not_null, non_negative]
+      - name: match_kind
+        data_type: varchar
+        description: How the credit note was matched to a sale.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [returned_in_full, returned_in_part, no_sale_found]
+      - name: days_after_sale
+        data_type: integer
+        description: Days between sale and credit note. Empty when no sale was found.
+        data_tests: [non_negative]
+
+  - name: fct_stock_adjustment
+    description: >
+      Stock counts and write-offs that were booked as invoices without a price. Grain: booking.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: line_id
+        data_type: varchar
+        description: Sheet and row number in the workbook.
+        data_tests: [not_null, unique]
+      - name: date_day
+        data_type: date
+        description: Day. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: units
+        data_type: integer
+        description: Units added (+) or written off (-).
+        data_tests: [not_null]
+      - name: value_at_selling_price_gbp
+        data_type: double
+        description: Units times the median selling price. Empty for products that were never sold.
+      - name: reason
+        data_type: varchar
+        description: Reason, read from the note that staff typed.
+        data_tests: [not_null]
+      - name: is_confirmed_loss
+        data_type: boolean
+        description: True when the note says that the goods are damaged or missing.
+        data_tests: [not_null]
+      - name: staff_note
+        data_type: varchar
+        description: The note as typed.
+
+  - name: fct_product_week
+    description: >
+      Weekly demand. Grain: product x complete week from the first sale on, including weeks
+      without a sale.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [product_key, week_start_date]
+    columns:
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: week_start_date
+        data_type: date
+        description: Monday of the week. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: week_number
+        data_type: integer
+        description: >
+          1 for the week of the first sale.
+        data_tests: [not_null]
+      - name: regular_units
+        data_type: bigint
+        description: Units without bulk orders. The demand that a shelf has to serve.
+        data_tests: [not_null, non_negative]
+      - name: bulk_units
+        data_type: bigint
+        description: Units in bulk orders.
+        data_tests: [not_null, non_negative]
+      - name: regular_sales_gbp
+        data_type: double
+        description: Sales without bulk orders.
+        data_tests: [not_null, non_negative]
+      - name: bulk_sales_gbp
+        data_type: double
+        description: Sales in bulk orders.
+        data_tests: [not_null, non_negative]
+
+  - name: fct_customer_month
+    description: >
+      Customer life cycle. Grain: customer x month from the first order on, including months
+      without an order.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [customer_key, month_start_date]
+    columns:
+      - name: customer_key
+        data_type: varchar
+        description: Customer. Joins to dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_customer')"
+                field: customer_key
+      - name: month_start_date
+        data_type: date
+        description: First day of the month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: cohort_month
+        data_type: date
+        description: Month of the first order.
+        data_tests: [not_null]
+      - name: months_since_first_order
+        data_type: integer
+        description: >
+          0 in the first month.
+        data_tests: [not_null, non_negative]
+      - name: n_orders
+        data_type: bigint
+        description: Days with an order in the month.
+        data_tests: [not_null, non_negative]
+      - name: sales_gbp
+        data_type: double
+        description: Product sales in the month.
+        data_tests: [not_null, non_negative]
+      - name: customer_status
+        data_type: varchar
+        description: >
+          New, Returning, Quiet (up to 3 months without an order), Away (longer) or Won back
+          (ordered again after being away).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [New, Returning, Quiet, Away, "Won back"]
+
+  - name: mart_customer_order_day
+    description: >
+      The only customer table that the Python model reads. Grain: customer x day with an order.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [customer_key, date_day]
+    columns:
+      - name: customer_key
+        data_type: varchar
+        description: Customer. Joins to dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_customer')"
+                field: customer_key
+      - name: date_day
+        data_type: date
+        description: Day. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: sales_gbp
+        data_type: double
+        description: Product sales on that day.
+        data_tests: [not_null, non_negative]
+
+  - name: mart_sales_reconciliation
+    description: From the figure that a quick filter gives to net product sales, step by step.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: step_sort
+        data_type: integer
+        description: Order of the steps.
+        data_tests: [not_null, unique]
+      - name: step_name
+        data_type: varchar
+        description: What happens in this step.
+        data_tests: [not_null]
+      - name: amount_gbp
+        data_type: double
+        description: Pounds added or removed.
+        data_tests: [not_null]
+
+  - name: mart_data_quality_issue
+    description: >
+      Every defect found in the workbook, how often it occurs, what was done, and which test
+      guards it.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: issue_sort
+        data_type: integer
+        description: Order.
+        data_tests: [not_null, unique]
+      - name: issue
+        data_type: varchar
+        description: The defect in plain words.
+        data_tests: [not_null]
+      - name: n_affected
+        data_type: hugeint
+        description: How many rows or products.
+        data_tests: [not_null, non_negative]
+      - name: unit
+        data_type: varchar
+        description: What n_affected counts.
+        data_tests: [not_null]
+      - name: treatment
+        data_type: varchar
+        description: What was done.
+        data_tests: [not_null]
+      - name: guarded_by
+        data_type: varchar
+        description: Test that fails if the treatment stops working.
+        data_tests: [not_null]

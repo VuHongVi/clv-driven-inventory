@@ -1,0 +1,46 @@
+version: 2
+
+exposures:
+  - name: stock_and_customer_model
+    label: Stock rule replay and customer model (Python)
+    type: ml
+    maturity: high
+    description: >
+      Reads three tables, replays a year of orders under each stock rule, scores every customer, and
+      writes the model_output Parquet files that the decision models pick up.
+    depends_on:
+      - ref('fct_product_week')
+      - ref('fct_order_line')
+      - ref('mart_customer_order_day')
+    owner:
+      name: Vu Hong Vi
+
+  - name: stock_decision_report
+    label: Stock decision report (Power BI)
+    type: dashboard
+    maturity: high
+    url: https://github.com/VuHongVi/clv-driven-inventory/tree/main/powerbi
+    description: Which changes of the stock rule pay, a live stock rule simulator, the customers to call and the data quality.
+    depends_on:
+      - ref('dim_date')
+      - ref('dim_product')
+      - ref('dim_customer')
+      - ref('dim_country')
+      - ref('dim_rule')
+      - ref('dim_lead_time')
+      - ref('fct_order_line')
+      - ref('fct_return_line')
+      - ref('fct_stock_adjustment')
+      - ref('fct_product_week')
+      - ref('fct_customer_month')
+      - ref('fct_policy_replay')
+      - ref('fct_policy_week')
+      - ref('fct_product_policy')
+      - ref('fct_stock_target')
+      - ref('fct_customer_state')
+      - ref('mart_lever_saving')
+      - ref('mart_call_backtest')
+      - ref('mart_sales_reconciliation')
+      - ref('mart_data_quality_issue')
+    owner:
+      name: Vu Hong Vi

@@ -1,0 +1,7 @@
+reason_sort,write_off_reason,text_pattern,is_confirmed_loss
+1,Moved to another channel,dotcom|ebay|amazon|sold as,false
+2,Damaged,damag|smash|crush|broke|wet|rust|thrown|throw|unsale|destroy|faulty|crack|mould|water|smudge,true
+3,Missing,miss|lost|mia|stolen|can.t find,true
+4,Given away or display,given away|display|sample,false
+5,Count correction,\?|check|count|adjust|incorrect|wrong|error|mix,false
+6,Other note,.,false

@@ -1,0 +1,69 @@
+version: 2
+
+seeds:
+  - name: seed_service_codes
+    description: >
+      Stock codes that are not products. A code that is neither a product nor in this list fails the
+      build, so a new kind of charge can never slip into product sales unnoticed.
+    columns:
+      - name: code_pattern
+        description: Regular expression for the code.
+        data_tests: [not_null, unique]
+      - name: service_name
+        description: What the code stands for.
+        data_tests: [not_null]
+      - name: is_revenue
+        description: True when customers pay it as part of an order.
+        data_tests: [not_null]
+  - name: seed_write_off_reasons
+    description: >
+      Turns the free text that warehouse staff type into a reason. The first matching row wins.
+    columns:
+      - name: reason_sort
+        description: Order in which the patterns are tried.
+        data_tests: [not_null, unique]
+      - name: write_off_reason
+        description: Reason shown in reports.
+        data_tests: [not_null, unique]
+      - name: text_pattern
+        description: Regular expression, applied to the note in lower case.
+        data_tests: [not_null]
+      - name: is_confirmed_loss
+        description: True when the note says that the goods are gone.
+        data_tests: [not_null]
+  - name: seed_rules
+    description: The three stock rules that are compared.
+    columns:
+      - name: rule_key
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: rule_name
+        description: Name for reports.
+        data_tests: [not_null]
+      - name: rule_sort
+        description: From simple to recommended.
+        data_tests: [not_null, unique]
+      - name: what_it_does
+        description: One-sentence explanation.
+        data_tests: [not_null]
+  - name: seed_levers
+    description: Every idea that was priced, and the rule it is compared with.
+    columns:
+      - name: lever_key
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: lever_name
+        description: Name for reports.
+        data_tests: [not_null, unique]
+      - name: lever_group
+        description: Whether the idea changes the rule or only refines the safety stock per class, customer or product.
+        data_tests: [not_null]
+      - name: lever_sort
+        description: Order in reports.
+        data_tests: [not_null, unique]
+      - name: compared_with
+        description: The rule without this idea.
+        data_tests: [not_null]
+      - name: what_it_does
+        description: One-sentence explanation.
+        data_tests: [not_null]

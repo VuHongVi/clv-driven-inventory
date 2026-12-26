@@ -1,0 +1,34 @@
+version: 2
+
+unit_tests:
+  - name: follows_a_customer_through_silence_and_return
+    description: One order in January, silence until June. The empty months must exist and be named.
+    model: fct_customer_month
+    given:
+      - input: ref('fct_order_line')
+        rows:
+          - {customer_key: "1", date_day: 2011-01-10, sales_gbp: 50}
+          - {customer_key: "1", date_day: 2011-01-10, sales_gbp: 30}
+          - {customer_key: "1", date_day: 2011-06-02, sales_gbp: 20}
+          - {customer_key: unknown, date_day: 2011-02-02, sales_gbp: 99}
+      - input: ref('dim_customer')
+        rows:
+          - {customer_key: "1", first_order_date: 2011-01-10}
+          - {customer_key: unknown, first_order_date: null}
+      - input: ref('dim_date')
+        rows:
+          - {month_start_date: 2010-12-01}
+          - {month_start_date: 2011-01-01}
+          - {month_start_date: 2011-02-01}
+          - {month_start_date: 2011-03-01}
+          - {month_start_date: 2011-04-01}
+          - {month_start_date: 2011-05-01}
+          - {month_start_date: 2011-06-01}
+    expect:
+      rows:
+        - {month_start_date: 2011-01-01, months_since_first_order: 0, n_orders: 1, sales_gbp: 80, customer_status: New}
+        - {month_start_date: 2011-02-01, months_since_first_order: 1, n_orders: 0, sales_gbp: 0, customer_status: Quiet}
+        - {month_start_date: 2011-03-01, months_since_first_order: 2, n_orders: 0, sales_gbp: 0, customer_status: Quiet}
+        - {month_start_date: 2011-04-01, months_since_first_order: 3, n_orders: 0, sales_gbp: 0, customer_status: Quiet}
+        - {month_start_date: 2011-05-01, months_since_first_order: 4, n_orders: 0, sales_gbp: 0, customer_status: Away}
+        - {month_start_date: 2011-06-01, months_since_first_order: 5, n_orders: 1, sales_gbp: 20, customer_status: Won back}

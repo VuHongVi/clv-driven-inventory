@@ -1,0 +1,96 @@
+version: 2
+
+# Unit tests run the SQL on a few invented rows, so they check the logic and not the data.
+unit_tests:
+  - name: matches_credit_notes_to_the_right_sale
+    description: >
+      Same quantity within a day undoes the order. The same credit note a week later is a return. A
+      second credit note cannot undo the same sale twice.
+    model: int_credit_note__matched
+    given:
+      - input: ref('stg_retail__line')
+        rows:
+          - {line_id: s1, customer_id: "1", product_code: A, quantity: 100, unit_price: 2, invoiced_at: 2011-01-01 09:00:00, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: c1, customer_id: "1", product_code: A, quantity: -100, unit_price: 2, invoiced_at: 2011-01-01 09:20:00, is_credit_note: true, is_product: true, is_repeated_export: false}
+          - {line_id: c2, customer_id: "1", product_code: A, quantity: -100, unit_price: 2, invoiced_at: 2011-01-01 10:00:00, is_credit_note: true, is_product: true, is_repeated_export: false}
+          - {line_id: s2, customer_id: "2", product_code: A, quantity: 6, unit_price: 2, invoiced_at: 2011-01-01 09:00:00, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: c3, customer_id: "2", product_code: A, quantity: -6, unit_price: 2, invoiced_at: 2011-01-08 09:00:00, is_credit_note: true, is_product: true, is_repeated_export: false}
+          - {line_id: c4, customer_id: "2", product_code: A, quantity: -1, unit_price: 2, invoiced_at: 2011-01-09 09:00:00, is_credit_note: true, is_product: true, is_repeated_export: false}
+          - {line_id: c5, customer_id: "3", product_code: A, quantity: -1, unit_price: 2, invoiced_at: 2011-01-09 09:00:00, is_credit_note: true, is_product: true, is_repeated_export: false}
+    expect:
+      rows:
+        - {credit_line_id: c1, sale_line_id: s1, days_after_sale: 0, match_kind: undone}
+        - {credit_line_id: c2, sale_line_id: s1, days_after_sale: 0, match_kind: returned_in_full}
+        - {credit_line_id: c3, sale_line_id: s2, days_after_sale: 7, match_kind: returned_in_full}
+        - {credit_line_id: c4, sale_line_id: s2, days_after_sale: 8, match_kind: returned_in_part}
+        - {credit_line_id: c5, sale_line_id: null, days_after_sale: null, match_kind: no_sale_found}
+
+  - name: gives_every_line_one_meaning
+    description: The same workbook column holds sales, postage, stock counts and notes from staff.
+    model: int_line__classified
+    given:
+      - input: ref('stg_retail__line')
+        rows:
+          - {line_id: sale, customer_id: "1", product_code: "11111", quantity: 2, unit_price: 3, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: undone, customer_id: "1", product_code: "11111", quantity: 9, unit_price: 3, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: return, customer_id: "1", product_code: "11111", quantity: -1, unit_price: 3, is_credit_note: true, is_product: true, is_repeated_export: false}
+          - {line_id: post, customer_id: "1", product_code: POST, quantity: 1, unit_price: 18, is_credit_note: false, is_product: false, is_repeated_export: false}
+          - {line_id: wet, customer_id: null, product_code: "11111", description: "wet/damaged", quantity: -40, unit_price: 0, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: silent, customer_id: null, product_code: "11111", description: null, quantity: -7, unit_price: 0, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: found, customer_id: null, product_code: "11111", description: "found", quantity: 5, unit_price: 0, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: gift, customer_id: "1", product_code: "11111", quantity: 1, unit_price: 0, is_credit_note: false, is_product: true, is_repeated_export: false}
+          - {line_id: again, customer_id: "1", product_code: "11111", quantity: 2, unit_price: 3, is_credit_note: false, is_product: true, is_repeated_export: true}
+      - input: ref('int_credit_note__matched')
+        rows:
+          - {credit_line_id: other, sale_line_id: undone, match_kind: undone}
+          - {credit_line_id: return, sale_line_id: sale, match_kind: returned_in_part}
+      - input: ref('seed_service_codes')
+        rows:
+          - {code_pattern: "^POST$", service_name: Postage}
+      - input: ref('seed_write_off_reasons')
+        rows:
+          - {reason_sort: 1, write_off_reason: Damaged, text_pattern: "damag|wet", is_confirmed_loss: true}
+          - {reason_sort: 2, write_off_reason: Other note, text_pattern: ".", is_confirmed_loss: false}
+    expect:
+      rows:
+        - {line_id: sale, line_type: product_sale, service_name: null, write_off_reason: null}
+        - {line_id: undone, line_type: undone_order, service_name: null, write_off_reason: null}
+        - {line_id: return, line_type: return, service_name: null, write_off_reason: null}
+        - {line_id: post, line_type: service_or_fee, service_name: Postage, write_off_reason: null}
+        - {line_id: wet, line_type: stock_write_off, service_name: null, write_off_reason: Damaged}
+        - {line_id: silent, line_type: stock_write_off, service_name: null, write_off_reason: No reason given}
+        - {line_id: found, line_type: stock_found, service_name: null, write_off_reason: null}
+        - {line_id: gift, line_type: free_item, service_name: null, write_off_reason: null}
+
+  - name: flags_bulk_orders_without_looking_ahead
+    description: >
+      About twenty units a week are normal. 200 units are a bulk order, and so are 185 one week later: the
+      first bulk order must not raise what counts as normal. 85 units in week 3 are not flagged because
+      eight weeks of history are needed first.
+    model: int_sale_line__bulk
+    given:
+      - input: ref('int_line__classified')
+        rows:
+          - {line_id: early, product_code: A, line_type: product_sale, quantity: 85, invoiced_at: 2011-01-17 10:00:00}
+          - {line_id: normal, product_code: A, line_type: product_sale, quantity: 10, invoiced_at: 2011-03-07 10:00:00}
+          - {line_id: bulk, product_code: A, line_type: product_sale, quantity: 200, invoiced_at: 2011-03-07 11:00:00}
+          - {line_id: next, product_code: A, line_type: product_sale, quantity: 185, invoiced_at: 2011-03-14 11:00:00}
+      - input: ref('int_product_week__dense')
+        rows:
+          - {product_code: A, week_start_date: 2011-01-03, week_number: 1, units: 10}
+          - {product_code: A, week_start_date: 2011-01-10, week_number: 2, units: 10}
+          - {product_code: A, week_start_date: 2011-01-17, week_number: 3, units: 85}
+          - {product_code: A, week_start_date: 2011-01-24, week_number: 4, units: 10}
+          - {product_code: A, week_start_date: 2011-01-31, week_number: 5, units: 10}
+          - {product_code: A, week_start_date: 2011-02-07, week_number: 6, units: 10}
+          - {product_code: A, week_start_date: 2011-02-14, week_number: 7, units: 5}
+          - {product_code: A, week_start_date: 2011-02-21, week_number: 8, units: 10}
+          - {product_code: A, week_start_date: 2011-02-28, week_number: 9, units: 30}
+          - {product_code: A, week_start_date: 2011-03-07, week_number: 10, units: 210}
+          - {product_code: A, week_start_date: 2011-03-14, week_number: 11, units: 185}
+    expect:
+      rows:
+        - {line_id: early, normal_weekly_units: 10, is_bulk_order: false}
+        - {line_id: normal, normal_weekly_units: 20, is_bulk_order: false}
+        - {line_id: bulk, normal_weekly_units: 20, is_bulk_order: true}
+        - {line_id: next, normal_weekly_units: 19, is_bulk_order: true}

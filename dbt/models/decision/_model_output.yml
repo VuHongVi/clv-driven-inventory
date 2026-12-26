@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: model_output
+    description: >
+      Parquet files written by `python -m clv_inventory`. dbt reads them back so that model results
+      pass the same tests as every other table before Power BI sees them.
+    config:
+      meta:
+        external_location: "read_parquet('data/model_output/{name}.parquet')"
+    tables:
+      - name: policy_replay
+      - name: policy_week
+      - name: product_policy
+      - name: lever_saving
+      - name: stock_target
+      - name: customer_state
+      - name: call_backtest
+      - name: reserve_check

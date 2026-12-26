@@ -1,0 +1,41 @@
+name: clv_inventory
+version: "1.0.0"
+config-version: 2
+profile: clv_inventory
+require-dbt-version: [">=1.10.5", "<2.0.0"]
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target"]
+
+vars:
+  # A credit note for the same customer, product and quantity within this time undoes the order.
+  undo_hours: 24
+  # A bulk line is larger than this many weeks of normal sales of the product, and than this many units.
+  bulk_weeks: 8
+  bulk_min_units: 24
+  normal_window_weeks: 26
+  # The shop has 4 partial days in the last calendar week, so weekly tables stop before it.
+  last_complete_week: "2011-11-28"
+
+models:
+  clv_inventory:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+    # Tables built from the Python output. Run after Python: dbt build --select decision
+    decision:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  clv_inventory:
+    +schema: reference

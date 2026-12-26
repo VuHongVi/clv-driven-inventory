@@ -1,0 +1,474 @@
+version: 2
+
+# Contracts are enforced: a renamed column or a changed type stops the build here instead of
+# breaking a report later.
+models:
+  - name: dim_rule
+    description: The three stock rules that are compared.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: rule_key
+        data_type: varchar
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: rule_name
+        data_type: varchar
+        description: Name for reports.
+        data_tests: [not_null]
+      - name: rule_sort
+        data_type: integer
+        description: From simple to recommended.
+        data_tests: [not_null]
+      - name: what_it_does
+        data_type: varchar
+        description: One-sentence explanation.
+        data_tests: [not_null]
+
+  - name: dim_lead_time
+    description: Lead times the rules were replayed for.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: lead_time_weeks
+        data_type: integer
+        description: Weeks between order and delivery.
+        data_tests: [not_null, unique]
+      - name: lead_time_label
+        data_type: varchar
+        description: For example '4 weeks'.
+        data_tests: [not_null]
+
+  - name: fct_policy_replay
+    description: >
+      Stock and lost sales of a replayed half-year. Grain: rule x lead time x half-year x cover.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [rule_key, lead_time_weeks, half_year, cover]
+      - expression_is_true:
+          name: lost_sales_never_exceed_demand
+          arguments:
+            expression: "lost_sales_gbp <= wanted_sales_gbp"
+    columns:
+      - name: rule_key
+        data_type: varchar
+        description: Stock rule. Joins to dim_rule.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_rule')"
+                field: rule_key
+      - name: lead_time_weeks
+        data_type: integer
+        description: Joins to dim_lead_time.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_lead_time')"
+                field: lead_time_weeks
+      - name: half_year
+        data_type: varchar
+        description: >
+          first: 13 Dec 2010 to 12 June 2011. second: 13 June to 4 Dec 2011.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [first, second]
+      - name: cover
+        data_type: double
+        description: Target stock as a multiple of the demand expected until the next delivery can arrive.
+        data_tests: [not_null, non_negative]
+      - name: n_weeks
+        data_type: integer
+        description: Weeks in the half-year.
+        data_tests: [not_null]
+      - name: average_stock_gbp
+        data_type: double
+        description: Average stock at selling price.
+        data_tests: [not_null, non_negative]
+      - name: lost_sales_gbp
+        data_type: double
+        description: Sales lost to empty shelves.
+        data_tests: [not_null, non_negative]
+      - name: wanted_sales_gbp
+        data_type: double
+        description: Sales that customers wanted.
+        data_tests: [not_null, non_negative]
+
+  - name: fct_policy_week
+    description: >
+      Stock and lost sales week by week, for the products that can be steered from the first week
+      on. Grain: rule x week.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [rule_key, week_start_date]
+    columns:
+      - name: rule_key
+        data_type: varchar
+        description: Stock rule. Joins to dim_rule.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_rule')"
+                field: rule_key
+      - name: week_start_date
+        data_type: date
+        description: Monday of the week. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: stock_gbp
+        data_type: double
+        description: Stock at selling price.
+        data_tests: [not_null, non_negative]
+      - name: lost_sales_gbp
+        data_type: double
+        description: Sales lost to empty shelves.
+        data_tests: [not_null, non_negative]
+
+  - name: fct_product_policy
+    description: >
+      The replayed year per product. Grain: product x rule, for the simple and the recommended
+      rule.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [product_key, rule_key]
+    columns:
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: rule_key
+        data_type: varchar
+        description: Stock rule. Joins to dim_rule.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_rule')"
+                field: rule_key
+      - name: average_stock_gbp
+        data_type: double
+        description: Average stock at selling price.
+        data_tests: [not_null, non_negative]
+      - name: lost_sales_gbp_per_year
+        data_type: double
+        description: Sales lost to empty shelves per year.
+        data_tests: [not_null, non_negative]
+
+  - name: fct_stock_target
+    description: >
+      What each rule would order up to on Monday 12 December 2011, the first Monday after the data
+      ends. Grain: product.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: product_key
+        data_type: varchar
+        description: Product. Joins to dim_product.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: "ref('dim_product')"
+                field: product_key
+      - name: average_price_gbp
+        data_type: double
+        description: Average selling price.
+        data_tests: [not_null, non_negative]
+      - name: weekly_units_recent
+        data_type: double
+        description: Regular units per week over the last 12 weeks.
+        data_tests: [not_null, non_negative]
+      - name: expected_units
+        data_type: double
+        description: Regular units expected in the five weeks from that Monday on.
+        data_tests: [not_null, non_negative]
+      - name: target_units
+        data_type: bigint
+        description: Stock on hand plus on order under the recommended rule.
+        data_tests: [not_null, non_negative]
+      - name: simple_target_units
+        data_type: bigint
+        description: The same under the simple rule.
+        data_tests: [not_null, non_negative]
+      - name: bulk_limit_units
+        data_type: bigint
+        description: An order larger than this gets a delivery date instead of shelf stock.
+        data_tests: [not_null, non_negative]
+      - name: target_gbp
+        data_type: double
+        description: Recommended target at selling price.
+        data_tests: [not_null, non_negative]
+      - name: simple_target_gbp
+        data_type: double
+        description: Simple target at selling price.
+        data_tests: [not_null, non_negative]
+
+  - name: fct_customer_state
+    description: >
+      Every customer on the day after the data ends. Grain: customer.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - expression_is_true:
+          name: only_key_customers_are_called
+          arguments:
+            expression: "is_key_customer or not is_on_call_list"
+      - expression_is_true:
+          name: p_active_is_a_probability
+          arguments:
+            expression: "p_active between 0 and 1"
+    columns:
+      - name: customer_key
+        data_type: varchar
+        description: Customer. Joins to dim_customer.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: "ref('dim_customer')"
+                field: customer_key
+      - name: n_orders
+        data_type: integer
+        description: Days with an order.
+        data_tests: [not_null, non_negative]
+      - name: sales_last_52w_gbp
+        data_type: double
+        description: Product sales over the last 52 weeks.
+        data_tests: [not_null, non_negative]
+      - name: usual_gap_days
+        data_type: double
+        description: Average days between orders. Empty after a single order.
+        data_tests: [non_negative]
+      - name: silent_days
+        data_type: integer
+        description: Days since the latest order.
+        data_tests: [not_null, non_negative]
+      - name: p_active
+        data_type: double
+        description: Chance that the customer has not left for good.
+        data_tests: [not_null]
+      - name: is_key_customer
+        data_type: boolean
+        description: Top 20% by sales over the last 52 weeks.
+        data_tests: [not_null]
+      - name: is_on_call_list
+        data_type: boolean
+        description: Key customer with at least two orders and a chance below 90% of still being active.
+        data_tests: [not_null]
+      - name: call_rank
+        data_type: integer
+        description: >
+          1 is the customer to call first. Empty when not on the list.
+      - name: sales_at_risk_gbp
+        data_type: double
+        description: >
+          Chance of having left times sales over the last 52 weeks. 0 for customers who are not
+          key.
+        data_tests: [not_null, non_negative]
+
+  - name: mart_lever_saving
+    description: >
+      Every idea on one scale: pounds per year against the rule without that idea. Grain: lever.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - expression_is_true:
+          name: saving_lies_inside_its_interval
+          arguments:
+            expression: "saving_low_gbp is null or saving_gbp between saving_low_gbp and saving_high_gbp"
+    columns:
+      - name: lever_key
+        data_type: varchar
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: lever_name
+        data_type: varchar
+        description: Name for reports.
+        data_tests: [not_null]
+      - name: lever_group
+        data_type: varchar
+        description: >
+          Whether the idea changes the rule or only refines the safety stock per class, customer
+          or product.
+        data_tests: [not_null]
+      - name: lever_sort
+        data_type: integer
+        description: Order in reports.
+        data_tests: [not_null]
+      - name: compared_with
+        data_type: varchar
+        description: The rule without this idea.
+        data_tests: [not_null]
+      - name: what_it_does
+        data_type: varchar
+        description: One-sentence explanation.
+        data_tests: [not_null]
+      - name: saving_gbp
+        data_type: double
+        description: Saving per year. Negative when the idea costs money.
+        data_tests: [not_null]
+      - name: saving_low_gbp
+        data_type: double
+        description: Lower end of the 95% interval.
+      - name: saving_high_gbp
+        data_type: double
+        description: Upper end of the 95% interval.
+      - name: saving_blind_gbp
+        data_type: double
+        description: The same saving when the cover is learned on one half-year and judged on the other.
+        data_tests: [not_null]
+      - name: saving_blind_low_gbp
+        data_type: double
+        description: Lower end of the 95% interval.
+      - name: saving_blind_high_gbp
+        data_type: double
+        description: Upper end of the 95% interval.
+      - name: yearly_cost_after_gbp
+        data_type: double
+        description: Holding cost plus margin on lost sales with this idea.
+        data_tests: [not_null, non_negative]
+      - name: average_stock_after_gbp
+        data_type: double
+        description: Average stock at selling price with this idea.
+        data_tests: [not_null, non_negative]
+      - name: lost_share_after
+        data_type: double
+        description: Share of demand lost with this idea.
+        data_tests: [non_negative]
+
+  - name: mart_call_backtest
+    description: >
+      How the call list did on seven past dates, judged by the 26 weeks after each date. Grain:
+      date.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - expression_is_true:
+          name: the_list_always_finds_more_leavers_than_chance
+          arguments:
+            expression: "listed_gone_share > others_gone_share"
+    columns:
+      - name: cutoff_date
+        data_type: date
+        description: The list was made on this day, with data from before.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: date_day
+      - name: n_listed
+        data_type: integer
+        description: Customers on the list.
+        data_tests: [not_null, non_negative]
+      - name: listed_gone_share
+        data_type: double
+        description: Share of listed customers without an order in the next 26 weeks.
+        data_tests: [not_null, non_negative]
+      - name: others_gone_share
+        data_type: double
+        description: The same for key customers who were not on the list.
+        data_tests: [not_null, non_negative]
+      - name: listed_usual_sales_gbp
+        data_type: double
+        description: What listed customers would have bought at the pace of all key customers.
+        data_tests: [not_null, non_negative]
+      - name: listed_sales_gbp
+        data_type: double
+        description: What they did buy.
+        data_tests: [not_null, non_negative]
+      - name: auc_days_since_last_order
+        data_type: double
+        description: Ranking quality of 'days since the last order'. 0.5 is chance, 1 is perfect.
+        data_tests: [not_null]
+      - name: auc_standard_model
+        data_type: double
+        description: Ranking quality of the standard BG/NBD model.
+        data_tests: [not_null]
+      - name: auc_seasonal_model
+        data_type: double
+        description: Ranking quality of the model with the seasonal clock.
+        data_tests: [not_null]
+      - name: orders_ratio_standard_model
+        data_type: double
+        description: Orders predicted by the standard model divided by real orders.
+        data_tests: [not_null, non_negative]
+      - name: orders_ratio_seasonal_model
+        data_type: double
+        description: The same for the model with the seasonal clock.
+        data_tests: [not_null, non_negative]
+      - name: top_decile_model
+        data_type: double
+        description: Share of later sales from the 10% of customers that the model ranks highest.
+        data_tests: [not_null, non_negative]
+      - name: top_decile_last_year
+        data_type: double
+        description: The same when customers are ranked by sales over the last 52 weeks.
+        data_tests: [not_null, non_negative]
+      - name: top_decile_perfect
+        data_type: double
+        description: The same with perfect foresight.
+        data_tests: [not_null, non_negative]
+
+  - name: mart_reserve_check
+    description: >
+      What it costs to keep the last units for key customers. Grain: size of the reserve.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: reserve_weeks
+        data_type: integer
+        description: Weeks of key customers' usual demand that are held back.
+        data_tests: [not_null, unique]
+      - name: average_stock_gbp
+        data_type: double
+        description: Average stock at selling price.
+        data_tests: [not_null, non_negative]
+      - name: lost_sales_key_gbp
+        data_type: double
+        description: Sales to key customers lost per year.
+        data_tests: [not_null, non_negative]
+      - name: lost_sales_other_gbp
+        data_type: double
+        description: Sales to all others lost per year.
+        data_tests: [not_null, non_negative]
+      - name: yearly_cost_gbp
+        data_type: double
+        description: Holding cost plus margin on lost sales.
+        data_tests: [not_null, non_negative]

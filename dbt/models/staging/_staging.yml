@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_retail__line
+    description: One row per invoice line of the workbook, typed and renamed. Nothing is removed here.
+    columns:
+      - name: line_id
+        description: Sheet and row number.
+        data_tests: [not_null, unique]
+      - name: sheet_name
+        description: Sheet of the workbook.
+      - name: invoice_no
+        description: Invoice number as delivered.
+        data_tests: [not_null]
+      - name: is_credit_note
+        description: True when the invoice number starts with C.
+        data_tests: [not_null]
+      - name: product_code
+        description: Stock code in upper case without spaces. The workbook mixes '85123a' and '85123A'.
+        data_tests: [not_null]
+      - name: description
+        description: Product name, or a note typed by warehouse staff on stock corrections.
+      - name: quantity
+        description: Units. Negative on credit notes and stock write-offs.
+        data_tests: [not_null]
+      - name: unit_price
+        description: Price per unit in pounds. 0 on stock corrections.
+        data_tests: [not_null]
+      - name: amount_gbp
+        description: Quantity times unit price.
+        data_tests: [not_null]
+      - name: invoiced_at
+        description: Date and time of the invoice.
+        data_tests: [not_null]
+      - name: customer_id
+        description: Customer number. Empty for 23% of the lines.
+      - name: country
+        description: Country of the customer.
+        data_tests: [not_null]
+      - name: is_product
+        description: True when the code belongs to a product and not to postage, a fee or a correction.
+        data_tests: [not_null]
+      - name: is_repeated_export
+        description: True for the 22,523 rows of the second sheet that the first sheet already contains.
+        data_tests: [not_null]

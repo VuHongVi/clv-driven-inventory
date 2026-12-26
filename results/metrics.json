@@ -1,0 +1,317 @@
+{
+  "assumptions": {
+    "gross_margin": 0.4,
+    "holding_cost": 0.25,
+    "lead_time_weeks": 4
+  },
+  "stock": {
+    "n_products_managed": {
+      "first": 2059,
+      "second": 1876
+    },
+    "managed_share_of_sales": 0.6751519027221932,
+    "reserve": {
+      "protected_key_sales_gbp": 44579.95913406316,
+      "lost_other_sales_gbp": 111368.95118130557,
+      "break_even_value_ratio": 2.498184236696833
+    },
+    "covers": {
+      "simple": 2.5,
+      "recommended": 2.2
+    },
+    "simple": {
+      "yearly_cost_gbp": 442452.38503194554,
+      "average_stock_gbp": 1694073.2752520246,
+      "stock_at_cost_gbp": 1016443.9651512147,
+      "lost_share": 0.07485752167813521
+    },
+    "recommended": {
+      "yearly_cost_gbp": 319494.0463022735,
+      "average_stock_gbp": 1198681.6090963422,
+      "stock_at_cost_gbp": 719208.9654578053,
+      "lost_share": 0.05867483711813352
+    },
+    "saving_gbp": 122958.33872967202,
+    "saving_low_gbp": 103706.57788151655,
+    "saving_high_gbp": 141843.45405222892,
+    "saving_share": 0.27790185540709494,
+    "saving_blind_gbp": 167584.0131910544,
+    "levers": {
+      "quote_bulk": {
+        "saving_gbp": 85807.98723456729,
+        "saving_low_gbp": 71847.70929682566,
+        "saving_high_gbp": 101489.25285642738,
+        "saving_blind_gbp": 88740.67753135227,
+        "saving_blind_low_gbp": 72059.92446067576,
+        "saving_blind_high_gbp": 125560.38643359329,
+        "yearly_cost_after_gbp": 356644.39779737825,
+        "average_stock_after_gbp": 1533866.531777874,
+        "lost_share_after": 0.0531609324985667
+      },
+      "follow_season": {
+        "saving_gbp": 37150.351495104725,
+        "saving_low_gbp": 25483.068529759184,
+        "saving_high_gbp": 49237.91531503048,
+        "saving_blind_gbp": 78843.33565970213,
+        "saving_blind_low_gbp": 50243.95266205941,
+        "saving_blind_high_gbp": 118403.38870669507,
+        "yearly_cost_after_gbp": 319494.0463022735,
+        "average_stock_after_gbp": 1198681.6090963422,
+        "lost_share_after": 0.05867483711813352
+      },
+      "faster_supply": {
+        "saving_gbp": 70281.20358642025,
+        "saving_low_gbp": 60176.9757987609,
+        "saving_high_gbp": 81625.93020355335,
+        "saving_blind_gbp": 70281.20358642025,
+        "saving_blind_low_gbp": 60220.40939668277,
+        "saving_blind_high_gbp": 85898.34069244817,
+        "yearly_cost_after_gbp": 249212.84271585327,
+        "average_stock_after_gbp": 1005629.24728936,
+        "lost_share_after": 0.04131776458739726
+      },
+      "cover_per_abc_class": {
+        "saving_gbp": 644.9484876481583,
+        "saving_low_gbp": -4130.228156015367,
+        "saving_high_gbp": 3959.1497923942316,
+        "saving_blind_gbp": 644.9484876481583,
+        "saving_blind_low_gbp": -4130.228156015367,
+        "saving_blind_high_gbp": 3959.1497923942316,
+        "yearly_cost_after_gbp": 318849.09781462536,
+        "average_stock_after_gbp": 1239158.115542269,
+        "lost_share_after": 0.05585373310947941
+      },
+      "cover_per_customer_value": {
+        "saving_gbp": -5620.262908636825,
+        "saving_low_gbp": -18134.978473223608,
+        "saving_high_gbp": 147.80031300099554,
+        "saving_blind_gbp": -5620.262908636825,
+        "saving_blind_low_gbp": -18134.978473223608,
+        "saving_blind_high_gbp": 147.80031300099554,
+        "yearly_cost_after_gbp": 325114.30921091035,
+        "average_stock_after_gbp": 1260846.9874317134,
+        "lost_share_after": 0.05711881522691622
+      },
+      "textbook_service_levels": {
+        "saving_gbp": 6287.0330281473,
+        "saving_low_gbp": -1057.1955161280623,
+        "saving_high_gbp": 17641.380378461126,
+        "saving_blind_gbp": 6287.0330281473,
+        "saving_blind_low_gbp": -1057.1955161280623,
+        "saving_blind_high_gbp": 17641.380378461126,
+        "yearly_cost_after_gbp": 313207.0132741262,
+        "average_stock_after_gbp": 1138477.1630483405,
+        "lost_share_after": 0.059827247390424554
+      },
+      "one_service_level": {
+        "saving_gbp": 9021.004678743193,
+        "saving_low_gbp": 1716.8981420286439,
+        "saving_high_gbp": 20350.19100494507,
+        "saving_blind_gbp": 9021.004678743193,
+        "saving_blind_low_gbp": 1716.8981420286439,
+        "saving_blind_high_gbp": 20350.19100494507,
+        "yearly_cost_after_gbp": 310473.0416235303,
+        "average_stock_after_gbp": 1200575.6930694282,
+        "lost_share_after": 0.05476640282807957
+      },
+      "cover_per_product": {
+        "saving_gbp": -175190.76595773612,
+        "saving_low_gbp": -216195.95979892145,
+        "saving_high_gbp": -139710.40465525808,
+        "saving_blind_gbp": -175190.76595773612,
+        "saving_blind_low_gbp": -216195.95979892145,
+        "saving_blind_high_gbp": -139710.40465525808,
+        "yearly_cost_after_gbp": 494684.81226000964,
+        "average_stock_after_gbp": 1306693.2102566815,
+        "lost_share_after": 0.12545509810467248
+      },
+      "reserve_for_key_customers": {
+        "saving_gbp": -27697.824963365798,
+        "saving_low_gbp": null,
+        "saving_high_gbp": null,
+        "saving_blind_gbp": -27697.824963365798,
+        "saving_blind_low_gbp": null,
+        "saving_blind_high_gbp": null,
+        "yearly_cost_after_gbp": 347191.87126563943,
+        "average_stock_after_gbp": 1205229.796726135,
+        "lost_share_after": null
+      }
+    },
+    "bulk": {
+      "sales_per_year_gbp": 338048.7752048551,
+      "break_even_acceptance": 0.3654171119051661
+    },
+    "forecast_settings": [
+      {
+        "level_weeks": 4,
+        "season_weight": 0.0,
+        "yearly_cost_gbp": 370181.9837871966
+      },
+      {
+        "level_weeks": 4,
+        "season_weight": 0.5,
+        "yearly_cost_gbp": 348956.0738766326
+      },
+      {
+        "level_weeks": 4,
+        "season_weight": 1.0,
+        "yearly_cost_gbp": 348342.79077320953
+      },
+      {
+        "level_weeks": 8,
+        "season_weight": 0.0,
+        "yearly_cost_gbp": 350687.9042162051
+      },
+      {
+        "level_weeks": 8,
+        "season_weight": 0.5,
+        "yearly_cost_gbp": 326816.80143398466
+      },
+      {
+        "level_weeks": 8,
+        "season_weight": 1.0,
+        "yearly_cost_gbp": 322502.48074727564
+      },
+      {
+        "level_weeks": 12,
+        "season_weight": 0.0,
+        "yearly_cost_gbp": 356644.39779737825
+      },
+      {
+        "level_weeks": 12,
+        "season_weight": 0.5,
+        "yearly_cost_gbp": 326390.0567469788
+      },
+      {
+        "level_weeks": 12,
+        "season_weight": 1.0,
+        "yearly_cost_gbp": 319494.0463022735
+      },
+      {
+        "level_weeks": 26,
+        "season_weight": 0.0,
+        "yearly_cost_gbp": 351769.99351799
+      },
+      {
+        "level_weeks": 26,
+        "season_weight": 0.5,
+        "yearly_cost_gbp": 332952.39359821647
+      },
+      {
+        "level_weeks": 26,
+        "season_weight": 1.0,
+        "yearly_cost_gbp": 329315.446602439
+      }
+    ],
+    "assumption_grid": [
+      {
+        "gross_margin": 0.3,
+        "holding_cost": 0.15,
+        "saving_gbp": 88503.31655108638,
+        "saving_share": 0.27732359721755384
+      },
+      {
+        "gross_margin": 0.3,
+        "holding_cost": 0.25,
+        "saving_gbp": 109160.95062487334,
+        "saving_share": 0.26002416794491756
+      },
+      {
+        "gross_margin": 0.3,
+        "holding_cost": 0.35,
+        "saving_gbp": 123863.78165188979,
+        "saving_share": 0.24621635972982936
+      },
+      {
+        "gross_margin": 0.4,
+        "holding_cost": 0.15,
+        "saving_gbp": 99053.25620615261,
+        "saving_share": 0.2953384277013744
+      },
+      {
+        "gross_margin": 0.4,
+        "holding_cost": 0.25,
+        "saving_gbp": 122958.33872967202,
+        "saving_share": 0.2779018554070949
+      },
+      {
+        "gross_margin": 0.4,
+        "holding_cost": 0.35,
+        "saving_gbp": 139178.4293082729,
+        "saving_share": 0.2630612845091901
+      },
+      {
+        "gross_margin": 0.5,
+        "holding_cost": 0.15,
+        "saving_gbp": 103065.5993928613,
+        "saving_share": 0.3058893656225805
+      },
+      {
+        "gross_margin": 0.5,
+        "holding_cost": 0.25,
+        "saving_gbp": 130475.48007908987,
+        "saving_share": 0.29392389044424017
+      },
+      {
+        "gross_margin": 0.5,
+        "holding_cost": 0.35,
+        "saving_gbp": 147505.52758514398,
+        "saving_share": 0.27732359721755384
+      }
+    ]
+  },
+  "next_order": {
+    "n_products": 2147,
+    "simple_target_gbp": 2876079.9127387395,
+    "recommended_target_gbp": 863662.9614859102
+  },
+  "customers": {
+    "n_active": 4254,
+    "n_key": 851,
+    "key_share_of_sales": 0.7339264504621095,
+    "purchase_model": {
+      "r": 0.6570171368271082,
+      "alpha": 9.414862718134948,
+      "a": 0.16435297828938153,
+      "b": 3.03925764795207,
+      "log_likelihood": -86373.41117577159
+    },
+    "call_list": {
+      "threshold": 0.9,
+      "n_customers": 72,
+      "sales_last_52w_gbp": 351049.291,
+      "sales_at_risk_gbp": 133927.5687124665
+    },
+    "backtest": {
+      "n_dates": 7,
+      "gone_share_listed": 0.4551971326164875,
+      "gone_share_others": 0.10536664831798817,
+      "sales_kept_listed": 0.5264222303241123,
+      "dates_clock_beats_plain": 7,
+      "dates_clock_beats_silence": 6,
+      "auc_plain": 0.7559760754127647,
+      "auc_seasonal": 0.7818215162069367,
+      "auc_silence": 0.7597304405678029,
+      "orders_ratio_plain": [
+        0.9780364422061748,
+        1.7187840289950636
+      ],
+      "orders_ratio_seasonal": [
+        1.2036177997546553,
+        1.2683572094477316
+      ],
+      "top_decile_model": 0.6278074177878192,
+      "top_decile_last_year": 0.6291999602126325
+    },
+    "call_test": {
+      "base_return_share": 0.5448028673835126,
+      "new_names_per_month": 28.333333333333332,
+      "names_needed_for_15_points": 322,
+      "months_needed": 11.364705882352942
+    }
+  },
+  "run": {
+    "bootstrap_draws": 2000,
+    "seed": 7
+  }
+}

@@ -1,0 +1,10 @@
+lever_key,lever_name,lever_group,lever_sort,compared_with,what_it_does
+quote_bulk,Give bulk orders a delivery date,Change the rule,1,Simple rule,"Orders larger than 8 weeks of normal sales are bought for the customer instead of being kept on the shelf for whoever may come."
+follow_season,Follow last year's season,Change the rule,2,Bulk orders quoted,"The average of the last 12 weeks is scaled with the season of the year before."
+faster_supply,Cut lead time from 4 to 2 weeks,Change the rule,3,Recommended rule,"The supplier delivers in 2 weeks instead of 4. What this may cost has to be set against the saving."
+one_service_level,One 98% service level for all,Refine the safety stock,4,Recommended rule,"Safety stock follows the forecast error of each product, with the same service level for every product."
+textbook_service_levels,Service levels by ABC class,Refine the safety stock,5,Recommended rule,"The textbook way: 98% for A products, 95% for B and 90% for C."
+cover_per_abc_class,Own cover per ABC class,Refine the safety stock,6,Recommended rule,"A, B and C products each get the cover that was cheapest for their class."
+cover_per_customer_value,Own cover by customer value,Refine the safety stock,7,Recommended rule,"Products bought mostly by key customers get their own cover."
+reserve_for_key_customers,Reserve stock for key customers,Refine the safety stock,8,Recommended rule,"The last units, two weeks of key customers' usual demand, are refused to everyone else."
+cover_per_product,Own cover per product,Refine the safety stock,9,Recommended rule,"Every product gets the cover that was cheapest for itself half a year earlier."

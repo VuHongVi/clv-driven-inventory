@@ -1,0 +1,4 @@
+rule_key,rule_name,rule_sort,what_it_does
+simple,Simple rule,1,"Order up to a multiple of the average of the last 12 weeks. Every order is served from the shelf."
+bulk_quoted,Bulk orders quoted,2,"The same, but an order larger than 8 weeks of normal sales gets a delivery date instead of shelf stock."
+recommended,Recommended rule,3,"Bulk orders are quoted, and the average is scaled with last year's season."

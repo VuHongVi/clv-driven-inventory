@@ -1,0 +1,41 @@
+{
+  "duckdb_version": "2.0.1",
+  "latest_earlier_sale": {
+    "as_of_join": {
+      "milliseconds": 75.1,
+      "rows_scanned": 1611696,
+      "row_groups_scanned": 14
+    },
+    "join_and_rank": {
+      "milliseconds": 52.8,
+      "rows_scanned": 1611696,
+      "row_groups_scanned": 14
+    },
+    "pairs_built_by_join": 44140
+  },
+  "normal_sales": {
+    "window_function": {
+      "milliseconds": 52.1,
+      "rows_scanned": 421000,
+      "row_groups_scanned": 5
+    },
+    "self_join": {
+      "milliseconds": 174.0,
+      "rows_scanned": 842000,
+      "row_groups_scanned": 10
+    }
+  },
+  "file_layout": {
+    "n_rows": 10137570,
+    "unsorted_file": {
+      "milliseconds": 47.6,
+      "rows_scanned": 509,
+      "row_groups_scanned": 83
+    },
+    "sorted_by_product_and_day": {
+      "milliseconds": 3.0,
+      "rows_scanned": 509,
+      "row_groups_scanned": 1
+    }
+  }
+}

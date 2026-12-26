@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: int_credit_note__matched
+    description: The sale that each product credit note belongs to, and whether it undid that sale.
+    columns:
+      - name: credit_line_id
+        description: Line of the credit note.
+        data_tests: [not_null, unique]
+      - name: sale_line_id
+        description: Latest earlier sale to the same customer. The same quantity is preferred.
+      - name: days_after_sale
+        description: Days between the sale and the credit note.
+        data_tests: [non_negative]
+      - name: match_kind
+        description: undone means same customer, product and quantity within 24 hours.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [undone, returned_in_full, returned_in_part, no_sale_found]
+
+  - name: int_line__classified
+    description: What each line means. Every line has exactly one type.
+    columns:
+      - name: line_id
+        description: Sheet and row number.
+        data_tests: [not_null, unique]
+      - name: invoice_no
+        description: Invoice number as delivered.
+      - name: product_code
+        description: Stock code in upper case.
+      - name: description
+        description: Product name, or a note typed by warehouse staff.
+      - name: customer_id
+        description: Customer number. Empty when not recorded.
+      - name: country
+        description: Country of the customer.
+      - name: invoiced_at
+        description: Date and time of the invoice.
+      - name: date_day
+        description: Day of the invoice.
+      - name: quantity
+        description: Units, negative on credit notes and write-offs.
+      - name: unit_price
+        description: Price per unit in pounds.
+      - name: amount_gbp
+        description: Quantity times unit price.
+      - name: line_type
+        description: Meaning of the line.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - product_sale
+                  - return
+                  - undone_order
+                  - stock_write_off
+                  - stock_found
+                  - free_item
+                  - service_or_fee
+      - name: service_name
+        description: What a code that is not a product stands for, from seed_service_codes.
+      - name: write_off_reason
+        description: Reason for a write-off, read from the note that staff typed.
+      - name: is_confirmed_loss
+        description: True when the note says that the goods are damaged or missing.
+        data_tests: [not_null]
+
+  - name: int_product_week__dense
+    description: Units per product and week, with a row for every week without a sale.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [product_code, week_start_date]
+    columns:
+      - name: product_code
+        description: Product.
+        data_tests: [not_null]
+      - name: week_start_date
+        description: Monday of the week.
+        data_tests: [not_null]
+      - name: week_number
+        description: 1 for the week of the first sale.
+        data_tests: [not_null]
+      - name: is_complete_week
+        description: False for the last calendar week, in which the data ends on a Friday.
+        data_tests: [not_null]
+      - name: units
+        description: Units sold, bulk orders included.
+        data_tests: [not_null, non_negative]
+
+  - name: int_sale_line__bulk
+    description: Marks lines larger than eight weeks of normal sales, using only the weeks before.
+    columns:
+      - name: line_id
+        description: Sale line.
+        data_tests: [not_null, unique]
+      - name: normal_weekly_units
+        description: Average units per week over the 26 weeks before, without earlier bulk orders.
+      - name: is_bulk_order
+        description: True for a bulk order.
+        data_tests: [not_null]

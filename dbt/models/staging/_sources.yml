@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: raw
+    description: The workbook loaded as delivered. Every column is text; casting starts in staging.
+    tables:
+      - name: online_retail_line
+        description: >
+          Invoice lines of a UK online gift retailer, December 2009 to December 2011 (Online Retail II,
+          Daqing Chen, UCI Machine Learning Repository, CC BY 4.0). One row per line of the workbook.
+        columns:
+          - name: sheet_name
+            description: Sheet of the workbook.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [Year 2009-2010, Year 2010-2011]
+          - name: row_number
+            description: Row in the sheet.
+            data_tests: [not_null]
+          - name: invoice
+            description: Invoice number. C marks a credit note, A an accounting entry.
+            data_tests: [not_null]
+          - name: stock_code
+            description: Product code, or a word for postage, fees and corrections.
+            data_tests: [not_null]
+          - name: invoice_date
+            description: Date and time of the invoice.
+            data_tests: [not_null]

@@ -1,0 +1,14 @@
+code_pattern,service_name,is_revenue
+^POST$,Postage,true
+^DOT$,Postage of the web shop,true
+^C[23]$,Carriage,true
+^M$,Manual entry,false
+^D$,Discount,false
+^S$,Samples,false
+^BANK CHARGES$,Bank charges,false
+^ADJUST2?$,Manual adjustment,false
+^AMAZONFEE$,Marketplace fee,false
+^CRUK$,Charity commission,false
+^B$,Bad debt,false
+^GIFT(_0001_[0-9]+)?$,Gift voucher,false
+^TEST00[0-9]$,Test entry,false
