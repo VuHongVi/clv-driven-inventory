@@ -33,7 +33,7 @@
     },
     "saving_gbp": 122958.33872967202,
     "saving_low_gbp": 103706.57788151655,
-    "saving_high_gbp": 141843.45405222892,
+    "saving_high_gbp": 141843.45405222886,
     "saving_share": 0.27790185540709494,
     "saving_blind_gbp": 167584.0131910544,
     "levers": {
@@ -45,13 +45,13 @@
         "saving_blind_low_gbp": 72059.92446067576,
         "saving_blind_high_gbp": 125560.38643359329,
         "yearly_cost_after_gbp": 356644.39779737825,
-        "average_stock_after_gbp": 1533866.531777874,
+        "average_stock_after_gbp": 1533866.5317778746,
         "lost_share_after": 0.0531609324985667
       },
       "follow_season": {
         "saving_gbp": 37150.351495104725,
-        "saving_low_gbp": 25483.068529759184,
-        "saving_high_gbp": 49237.91531503048,
+        "saving_low_gbp": 25483.068529759126,
+        "saving_high_gbp": 49237.915315030536,
         "saving_blind_gbp": 78843.33565970213,
         "saving_blind_low_gbp": 50243.95266205941,
         "saving_blind_high_gbp": 118403.38870669507,
@@ -61,7 +61,7 @@
       },
       "faster_supply": {
         "saving_gbp": 70281.20358642025,
-        "saving_low_gbp": 60176.9757987609,
+        "saving_low_gbp": 60176.97579876084,
         "saving_high_gbp": 81625.93020355335,
         "saving_blind_gbp": 70281.20358642025,
         "saving_blind_low_gbp": 60220.40939668277,
@@ -72,43 +72,43 @@
       },
       "cover_per_abc_class": {
         "saving_gbp": 644.9484876481583,
-        "saving_low_gbp": -4130.228156015367,
+        "saving_low_gbp": -4130.228156015423,
         "saving_high_gbp": 3959.1497923942316,
         "saving_blind_gbp": 644.9484876481583,
-        "saving_blind_low_gbp": -4130.228156015367,
+        "saving_blind_low_gbp": -4130.228156015423,
         "saving_blind_high_gbp": 3959.1497923942316,
         "yearly_cost_after_gbp": 318849.09781462536,
-        "average_stock_after_gbp": 1239158.115542269,
+        "average_stock_after_gbp": 1239158.1155422688,
         "lost_share_after": 0.05585373310947941
       },
       "cover_per_customer_value": {
         "saving_gbp": -5620.262908636825,
         "saving_low_gbp": -18134.978473223608,
-        "saving_high_gbp": 147.80031300099554,
+        "saving_high_gbp": 147.800313000997,
         "saving_blind_gbp": -5620.262908636825,
         "saving_blind_low_gbp": -18134.978473223608,
-        "saving_blind_high_gbp": 147.80031300099554,
+        "saving_blind_high_gbp": 147.800313000997,
         "yearly_cost_after_gbp": 325114.30921091035,
         "average_stock_after_gbp": 1260846.9874317134,
         "lost_share_after": 0.05711881522691622
       },
       "textbook_service_levels": {
         "saving_gbp": 6287.0330281473,
-        "saving_low_gbp": -1057.1955161280623,
-        "saving_high_gbp": 17641.380378461126,
+        "saving_low_gbp": -1057.195516128061,
+        "saving_high_gbp": 17641.38037846107,
         "saving_blind_gbp": 6287.0330281473,
-        "saving_blind_low_gbp": -1057.1955161280623,
-        "saving_blind_high_gbp": 17641.380378461126,
+        "saving_blind_low_gbp": -1057.195516128061,
+        "saving_blind_high_gbp": 17641.38037846107,
         "yearly_cost_after_gbp": 313207.0132741262,
         "average_stock_after_gbp": 1138477.1630483405,
         "lost_share_after": 0.059827247390424554
       },
       "one_service_level": {
         "saving_gbp": 9021.004678743193,
-        "saving_low_gbp": 1716.8981420286439,
+        "saving_low_gbp": 1716.8981420287005,
         "saving_high_gbp": 20350.19100494507,
         "saving_blind_gbp": 9021.004678743193,
-        "saving_blind_low_gbp": 1716.8981420286439,
+        "saving_blind_low_gbp": 1716.8981420287005,
         "saving_blind_high_gbp": 20350.19100494507,
         "yearly_cost_after_gbp": 310473.0416235303,
         "average_stock_after_gbp": 1200575.6930694282,
@@ -116,11 +116,11 @@
       },
       "cover_per_product": {
         "saving_gbp": -175190.76595773612,
-        "saving_low_gbp": -216195.95979892145,
-        "saving_high_gbp": -139710.40465525808,
+        "saving_low_gbp": -216195.95979892134,
+        "saving_high_gbp": -139710.40465525805,
         "saving_blind_gbp": -175190.76595773612,
-        "saving_blind_low_gbp": -216195.95979892145,
-        "saving_blind_high_gbp": -139710.40465525808,
+        "saving_blind_low_gbp": -216195.95979892134,
+        "saving_blind_high_gbp": -139710.40465525805,
         "yearly_cost_after_gbp": 494684.81226000964,
         "average_stock_after_gbp": 1306693.2102566815,
         "lost_share_after": 0.12545509810467248
@@ -225,8 +225,8 @@
       {
         "gross_margin": 0.4,
         "holding_cost": 0.15,
-        "saving_gbp": 99053.25620615261,
-        "saving_share": 0.2953384277013744
+        "saving_gbp": 99053.25620615267,
+        "saving_share": 0.29533842770137453
       },
       {
         "gross_margin": 0.4,
@@ -263,24 +263,24 @@
   "next_order": {
     "n_products": 2147,
     "simple_target_gbp": 2876079.9127387395,
-    "recommended_target_gbp": 863662.9614859102
+    "recommended_target_gbp": 863662.9614859101
   },
   "customers": {
     "n_active": 4254,
     "n_key": 851,
-    "key_share_of_sales": 0.7339264504621095,
+    "key_share_of_sales": 0.7339264504621094,
     "purchase_model": {
-      "r": 0.6570171368271082,
-      "alpha": 9.414862718134948,
-      "a": 0.16435297828938153,
-      "b": 3.03925764795207,
-      "log_likelihood": -86373.41117577159
+      "r": 0.6570222135464807,
+      "alpha": 9.41495567045594,
+      "a": 0.16435808001031202,
+      "b": 3.03942428093654,
+      "log_likelihood": -86373.41117567214
     },
     "call_list": {
       "threshold": 0.9,
       "n_customers": 72,
       "sales_last_52w_gbp": 351049.291,
-      "sales_at_risk_gbp": 133927.5687124665
+      "sales_at_risk_gbp": 133928.0980293574
     },
     "backtest": {
       "n_dates": 7,
@@ -289,16 +289,16 @@
       "sales_kept_listed": 0.5264222303241123,
       "dates_clock_beats_plain": 7,
       "dates_clock_beats_silence": 6,
-      "auc_plain": 0.7559760754127647,
-      "auc_seasonal": 0.7818215162069367,
+      "auc_plain": 0.7559737287357232,
+      "auc_seasonal": 0.7818229744571823,
       "auc_silence": 0.7597304405678029,
       "orders_ratio_plain": [
-        0.9780364422061748,
-        1.7187840289950636
+        0.9780371763474853,
+        1.71879788336794
       ],
       "orders_ratio_seasonal": [
-        1.2036177997546553,
-        1.2683572094477316
+        1.203626922994074,
+        1.268354636759174
       ],
       "top_decile_model": 0.6278074177878192,
       "top_decile_last_year": 0.6291999602126325

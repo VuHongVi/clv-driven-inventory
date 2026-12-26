@@ -7,8 +7,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.optimize import approx_fprime
 
-from clv_inventory.purchase_model import fit_order_value, fit_purchase_model
+from clv_inventory.purchase_model import (
+    fit_order_value,
+    fit_purchase_model,
+    minimise,
+    order_count_loss,
+    order_value_loss,
+)
 
 CDNOW = Path(__file__).resolve().parents[1] / "data" / "raw" / "cdnow_customers_summary.csv"
 
@@ -58,10 +65,9 @@ def test_one_order_says_nothing_about_leaving(cdnow):
     assert model.probability_active(np.zeros(1), np.zeros(1), np.array([52.0]))[0] == 1
 
 
-def test_recovers_known_parameters():
-    """Customers drawn from the model itself must give the parameters back."""
+def simulate(n: int, r: float, alpha: float, a: float, b: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Customers who behave exactly as the model says."""
     rng = np.random.default_rng(3)
-    n, r, alpha, a, b = 30_000, 0.8, 8.0, 0.7, 2.5
     rate, leave = rng.gamma(r, 1 / alpha, n), rng.beta(a, b, n)
     age, x, recency = rng.uniform(40, 80, n), np.zeros(n), np.zeros(n)
     clock, here = np.zeros(n), np.ones(n, dtype=bool)
@@ -70,9 +76,13 @@ def test_recovers_known_parameters():
         here &= clock < age
         x, recency = x + here, np.where(here, clock, recency)
         here &= rng.random(n) > leave
-    model = fit_purchase_model(x, recency, age)
-    assert (model.r, model.alpha) == pytest.approx((r, alpha), rel=0.07)
-    assert model.a / (model.a + model.b) == pytest.approx(a / (a + b), rel=0.07)
+    return x, recency, age
+
+
+def test_recovers_known_parameters():
+    model = fit_purchase_model(*simulate(30_000, r=0.8, alpha=8.0, a=0.7, b=2.5))
+    assert (model.r, model.alpha) == pytest.approx((0.8, 8.0), rel=0.07)
+    assert model.a / (model.a + model.b) == pytest.approx(0.7 / 3.2, rel=0.07)
 
 
 def test_order_value_is_pulled_towards_the_average():
@@ -84,3 +94,27 @@ def test_order_value_is_pulled_towards_the_average():
     pull = np.abs(value - average) / np.abs(average - average.mean())
     assert np.median(pull[x == 1]) > 3 * np.median(pull[x == 20])
     assert fit_order_value(np.r_[x, 0.0], np.r_[average, 0.0])[-1] == pytest.approx(average.mean(), rel=0.1)
+
+
+@pytest.mark.parametrize(
+    ("loss", "point"),
+    [
+        (order_count_loss(*simulate(3_000, 0.8, 8.0, 0.7, 2.5)), [0.8, 7.0, 0.4, 2.0]),
+        (
+            order_value_loss(np.arange(1.0, 201), np.random.default_rng(6).gamma(4, 90, 200)),
+            [2.0, 4.0, 500.0],
+        ),
+    ],
+)
+def test_the_exact_slope_agrees_with_small_steps(loss, point):
+    exact = loss(np.log(point))[1]
+    stepped = approx_fprime(np.log(point), lambda p: loss(p)[0], 1e-6)
+    assert exact == pytest.approx(stepped, abs=1e-5)
+
+
+def test_the_answer_does_not_depend_on_where_the_search_starts():
+    """The slope is zero at the answer, so every start gives the same digits."""
+    loss = order_count_loss(*simulate(3_000, 0.8, 8.0, 0.7, 2.5))
+    first, _ = minimise(loss, [[0.7, 6.0, 0.5, 2.0]])
+    second, _ = minimise(loss, [[1.5, 15.0, 0.2, 1.0]])
+    assert first == pytest.approx(second, rel=1e-8)

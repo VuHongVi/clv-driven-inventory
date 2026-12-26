@@ -10,11 +10,12 @@ Notation: x repeat orders, recency = time from the first to the last order, age 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import minimize
-from scipy.special import betaln, gammaln, hyp2f1
+from scipy.optimize import minimize, root
+from scipy.special import betaln, expit, gammaln, hyp2f1, psi
 
 
 @dataclass(frozen=True)
@@ -44,24 +45,70 @@ class PurchaseModel:
         return (a + b + x - 1) / (a - 1) * growth / (1 + self._odds_of_silence(x, recency, age))
 
 
-def log_likelihood(parameters: np.ndarray, x: np.ndarray, recency: np.ndarray, age: np.ndarray) -> np.ndarray:
-    r, alpha, a, b = parameters
-    alive = -(r + x) * np.log(alpha + age)
-    left = np.log(a) - np.log(np.maximum(b + x - 1, 1e-9)) - (r + x) * np.log(alpha + recency)
-    common = gammaln(r + x) - gammaln(r) + r * np.log(alpha) + betaln(a, b + x) - betaln(a, b)
-    return common + np.where(x > 0, np.logaddexp(alive, left), alive)
+Loss = Callable[[np.ndarray], tuple[float, np.ndarray]]
+
+
+def minimise(loss: Loss, starts: list[list[float]]) -> tuple[np.ndarray, float]:
+    """Parameters with the lowest loss, searched on the log scale so that they stay positive.
+
+    `loss` returns its value and its exact slope per log parameter. The search stops where that slope
+    is zero, and not where the loss hardly changes: a loose stop leaves the fifth digit to the
+    computer, and two computers then publish different numbers.
+    """
+    bounds = [(-6.0, 12.0)] * len(starts[0])
+    fits = [minimize(loss, np.log(s), jac=True, method="L-BFGS-B", bounds=bounds) for s in starts]
+    best = min(fits, key=lambda fit: fit.fun)
+    polished = root(lambda p: loss(p)[1], best.x, tol=1e-13).x
+    final = polished if loss(polished)[0] <= best.fun + 1e-12 else best.x
+    return np.exp(final), float(loss(final)[0])
+
+
+def order_count_loss(x: np.ndarray, recency: np.ndarray, age: np.ndarray) -> Loss:
+    """Minus the average BG/NBD log-likelihood per customer, and its slope."""
+
+    def loss(log_parameters: np.ndarray) -> tuple[float, np.ndarray]:
+        r, alpha, a, b = parameters = np.exp(log_parameters)
+        repeat, before = x > 0, np.maximum(b + x - 1, 1e-9)
+        alive = -(r + x) * np.log(alpha + age)
+        left = np.log(a) - np.log(before) - (r + x) * np.log(alpha + recency)
+        common = gammaln(r + x) - gammaln(r) + r * np.log(alpha) + betaln(a, b + x) - betaln(a, b)
+        value = common + np.where(repeat, np.logaddexp(alive, left), alive)
+        gone = np.where(repeat, expit(left - alive), 0.0)  # share of the likelihood in which they left
+        slope = [
+            psi(r + x) - psi(r) + np.log(alpha)
+            - (1 - gone) * np.log(alpha + age) - gone * np.log(alpha + recency),
+            r / alpha - (r + x) * ((1 - gone) / (alpha + age) + gone / (alpha + recency)),
+            psi(a + b) - psi(a + b + x) + gone / a,
+            psi(b + x) - psi(a + b + x) - psi(b) + psi(a + b) - gone / before,
+        ]  # fmt: skip
+        return -value.mean(), -np.array([part.mean() for part in slope]) * parameters
+
+    return loss
 
 
 def fit_purchase_model(x: np.ndarray, recency: np.ndarray, age: np.ndarray) -> PurchaseModel:
-    """Maximum likelihood from two starting points, on the log scale so that parameters stay positive."""
+    """Maximum likelihood from two starting points."""
+    starts = [[0.7, 6.0, 0.5, 2.0], [1.0, 10.0, 0.2, 1.5]]
+    parameters, loss = minimise(order_count_loss(x, recency, age), starts)
+    return PurchaseModel(*map(float, parameters), log_likelihood=-loss * len(x))
 
-    def loss(log_parameters: np.ndarray) -> float:
-        return -log_likelihood(np.exp(log_parameters), x, recency, age).mean()
 
-    starts = np.log([[0.7, 6.0, 0.5, 2.0], [1.0, 10.0, 0.2, 1.5]])
-    bounds = [(-6.0, 8.0)] * 4
-    best = min((minimize(loss, s, method="L-BFGS-B", bounds=bounds) for s in starts), key=lambda f: f.fun)
-    return PurchaseModel(*np.exp(best.x), log_likelihood=-best.fun * len(x))
+def order_value_loss(n: np.ndarray, value: np.ndarray) -> Loss:
+    """Minus the average Gamma-Gamma log-likelihood per customer with n repeat orders, and its slope."""
+
+    def loss(log_parameters: np.ndarray) -> tuple[float, np.ndarray]:
+        p, q, scale = parameters = np.exp(log_parameters)
+        total, log_total = scale + n * value, np.log(scale + n * value)
+        terms = gammaln(p * n + q) - gammaln(p * n) - gammaln(q) + q * np.log(scale)
+        terms = terms + (p * n - 1) * np.log(value) + p * n * np.log(n) - (p * n + q) * log_total
+        slope = [
+            n * (psi(p * n + q) - psi(p * n) + np.log(value) + np.log(n) - log_total),
+            psi(p * n + q) - psi(q) + np.log(scale) - log_total,
+            q / scale - (p * n + q) / total,
+        ]
+        return -terms.mean(), -np.array([part.mean() for part in slope]) * parameters
+
+    return loss
 
 
 def fit_order_value(x: np.ndarray, average_value: np.ndarray) -> np.ndarray:
@@ -71,15 +118,6 @@ def fit_order_value(x: np.ndarray, average_value: np.ndarray) -> np.ndarray:
     average of all.
     """
     repeat = (x > 0) & (average_value > 0)
-    n, value = x[repeat], average_value[repeat]
-
-    def loss(log_parameters: np.ndarray) -> float:
-        p, q, scale = np.exp(log_parameters)
-        terms = gammaln(p * n + q) - gammaln(p * n) - gammaln(q) + q * np.log(scale)
-        terms = terms + (p * n - 1) * np.log(value) + p * n * np.log(n)
-        return -(terms - (p * n + q) * np.log(scale + n * value)).mean()
-
-    start = np.log([2.0, 4.0, 500.0])
-    p, q, scale = np.exp(minimize(loss, start, method="Nelder-Mead", options={"maxiter": 4000}).x)
+    (p, q, scale), _ = minimise(order_value_loss(x[repeat], average_value[repeat]), [[2.0, 4.0, 500.0]])
     own = p * (scale + x * average_value) / np.maximum(p * x + q - 1, 1e-9)
     return np.where(repeat, own, p * scale / (q - 1))
