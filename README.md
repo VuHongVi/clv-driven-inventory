@@ -51,10 +51,12 @@ And call the 72 silent key customers, half of them at random, so the calls prove
 
 ## Architecture and data pipeline
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline_dark.svg">
   <img src="docs/images/pipeline_light.svg" width="100%" alt="Data pipeline. Python checks and loads the raw workbook. dbt builds staging, intermediate and mart tables in DuckDB. A Python model reads the star schema, replays 51 weeks of stock rules under one judge, and scores the customers with a seasonal model that is backtested on 7 dates. Its results go back to dbt as Parquet, where the decision tables are tested. Power BI shows them on 5 pages. GitHub Actions runs everything up to the decision tables on every change.">
 </picture>
+</p>
 
 The coloured loop is the part that matters. The model reads the star schema, and its results go back through dbt, so the order list and the call list are tested like every other table.
 
@@ -62,29 +64,14 @@ GitHub Actions runs all of it on every change, from the raw workbook to the deci
 
 ### The star schema
 
-```mermaid
----
-config:
-  er:
-    nodeSpacing: 24
-    rankSpacing: 150
-    minEntityHeight: 36
-    entityPadding: 10
----
-erDiagram
-    direction LR
-    dim_product  ||--o{ fct_order_line       : "1,013,757 sales lines"
-    dim_customer ||--o{ fct_order_line       : ""
-    dim_date     ||--o{ fct_order_line       : ""
-    dim_country  ||--o{ fct_order_line       : ""
-    dim_product  ||--o{ fct_return_line      : "16,643 returns"
-    dim_customer ||--o{ fct_return_line      : ""
-    dim_product  ||--o{ fct_stock_adjustment : "5,912 write-offs and finds"
-    dim_product  ||--o{ fct_product_week     : "416,280 product weeks"
-    dim_product  ||--o{ fct_stock_target     : "2,147 stock levels"
-    dim_customer ||--o{ fct_customer_month   : "97,928 customer months"
-    dim_customer ||--o{ fct_customer_state   : "5,851 scored customers"
-```
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/star_schema_dark.svg">
+  <img src="docs/images/star_schema_light.svg" width="100%" alt="Star schema with 10 fact tables in rows and 6 dimensions in columns. A dot marks each of the 21 keys, and dbt tests every one. Five tables hold what happened: sales lines, returns, stock corrections, product weeks and customer months. Five tables hold what the model found: stock levels, scored customers, and three tables with the replays of the stock rules.">
+</picture>
+</p>
+
+What the model found joins to the same dimensions as what happened, so one page of the report can show the sales of a product and its next order together.
 
 Sales, returns and stock counts are three different events, so they are three fact tables. `fct_product_week` also has a row for weeks without a sale. Without them an average would only see the good weeks.
 
