@@ -25,18 +25,18 @@ A UK gift wholesaler sells 5,100 products to 5,900 customers. This project repla
 
 **The approach.** The raw workbook mixes sales with postage, fees, stock counts and cancelled orders, so every line is classified first. Then 51 weeks of real orders are replayed, product by product, under each ordering rule. One judge prices them all: the cost of keeping stock plus the margin lost on empty shelves. Nine ideas went in, and three of them are worth acting on.
 
-**The impact.**
+**The impact.** What each idea saves in a year:
 
 | Idea | Saving a year | 95% interval | Verdict |
 |---|---:|---:|---|
 | Give bulk orders a delivery date | £85,800 | £71,800 to £101,500 | Do it |
 | Follow last year's season | £37,200 | £25,500 to £49,200 | Do it |
-| Cut lead time from 4 to 2 weeks | £70,300 | £60,200 to £81,600 | Negotiate, up to this price |
+| Cut lead time from 4 to 2 weeks | £70,300 | £60,200 to £81,600 | Negotiate |
 | One 98% service level for all | £9,000 | £1,700 to £20,400 | Small |
-| Service levels by ABC class (the textbook way) | £6,300 | −£1,100 to £17,600 | Not proven |
+| Service levels by ABC class (textbook) | £6,300 | −£1,100 to £17,600 | Not proven |
 | Own safety factor per ABC class | £600 | −£4,100 to £4,000 | No |
 | Own safety factor by customer value | −£5,600 | −£18,100 to £100 | No |
-| Reserve stock for key customers | −£27,700 | | No |
+| Reserve stock for key customers | −£27,700 | not computed | No |
 | Own safety factor per product | −£175,200 | −£216,200 to −£139,700 | No, it learns noise |
 
 The first two are priced one on top of the other, the rest on top of both.
@@ -89,7 +89,16 @@ GitHub Actions runs all of it on every change, from the raw workbook to the deci
 ### The star schema
 
 ```mermaid
+---
+config:
+  er:
+    nodeSpacing: 24
+    rankSpacing: 150
+    minEntityHeight: 36
+    entityPadding: 10
+---
 erDiagram
+    direction LR
     dim_product  ||--o{ fct_order_line       : "1,013,757 sales lines"
     dim_customer ||--o{ fct_order_line       : ""
     dim_date     ||--o{ fct_order_line       : ""
@@ -98,9 +107,9 @@ erDiagram
     dim_customer ||--o{ fct_return_line      : ""
     dim_product  ||--o{ fct_stock_adjustment : "5,912 write-offs and finds"
     dim_product  ||--o{ fct_product_week     : "416,280 product weeks"
-    dim_customer ||--o{ fct_customer_month   : "97,928 customer months"
     dim_product  ||--o{ fct_stock_target     : "2,147 stock levels"
-    dim_customer ||--o{ fct_customer_state   : "5,851 customers scored"
+    dim_customer ||--o{ fct_customer_month   : "97,928 customer months"
+    dim_customer ||--o{ fct_customer_state   : "5,851 scored customers"
 ```
 
 Sales, returns and stock counts are three different events, so they are three fact tables. `fct_product_week` also has a row for weeks without a sale. Without them an average would only see the good weeks.
@@ -162,9 +171,12 @@ VAR Silence = MIN ( [Silent Days], 365 ) * Scale
 RETURN
     IF (
         [Silent Days] > 0,
-        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='18' viewBox='0 0 96 18'>"
-            & "<rect x='0' y='3' width='" & FORMAT ( MAX ( Gap, 1 ), "0.0" ) & "' height='5' rx='1' fill='%23A9AEB8'/>"
-            & "<rect x='0' y='10' width='" & FORMAT ( MAX ( Silence, 1 ), "0.0" ) & "' height='5' rx='1' fill='%23E4570B'/></svg>"
+        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' "
+            & "width='96' height='18' viewBox='0 0 96 18'>"
+            & "<rect x='0' y='3' width='" & FORMAT ( MAX ( Gap, 1 ), "0.0" )
+            & "' height='5' rx='1' fill='%23A9AEB8'/>"
+            & "<rect x='0' y='10' width='" & FORMAT ( MAX ( Silence, 1 ), "0.0" )
+            & "' height='5' rx='1' fill='%23E4570B'/></svg>"
     )
 ```
 
@@ -192,7 +204,8 @@ Python 3.11 or newer. The download is 45 MB and comes from the UCI repository.
 git clone https://github.com/VuHongVi/clv-driven-inventory.git
 cd clv-driven-inventory
 pip install -e ".[dev]"
-export DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt     # PowerShell: $env:DBT_PROJECT_DIR = "dbt"; $env:DBT_PROFILES_DIR = "dbt"
+export DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt
+# in PowerShell: $env:DBT_PROJECT_DIR = "dbt"; $env:DBT_PROFILES_DIR = "dbt"
 
 python ingestion/download.py && python ingestion/load_raw.py
 dbt build --exclude decision      # raw to star schema, with every test
