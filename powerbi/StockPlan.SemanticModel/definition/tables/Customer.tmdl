@@ -1,0 +1,75 @@
+/// One row per customer, plus one row for sales whose customer is not recorded.
+table Customer
+	lineageTag: 6734742a-f251-58a0-9277-415be45097d1
+
+	/// Customer number.
+	column customer_key
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: ff1d26a6-8fd2-55f1-a8a5-50fc28a6cda0
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	/// Label for reports.
+	column Customer
+		dataType: string
+		lineageTag: 40d13769-6ea7-59d3-91cc-22440d6901c6
+		summarizeBy: none
+		sourceColumn: Customer
+
+		annotation SummarizationSetBy = User
+
+	/// Country of the latest order. Joins to dim_country.
+	column 'Home Country'
+		dataType: string
+		lineageTag: 90e1dcba-883f-5b5b-9cb1-91cc2a603d2a
+		summarizeBy: none
+		sourceColumn: Home Country
+
+		annotation SummarizationSetBy = User
+
+	/// Key customer: in the top 20% by sales over the last 52 weeks.
+	column 'Value Tier'
+		dataType: string
+		lineageTag: 7b1c32e8-1d33-5153-978b-69d357df1bc3
+		summarizeBy: none
+		sourceColumn: Value Tier
+
+		annotation SummarizationSetBy = User
+
+	/// Day of the first order. Empty for the unknown customer.
+	column 'First Order'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 73e8ab1e-5c9e-5d94-901b-75acdca1d8c2
+		summarizeBy: none
+		sourceColumn: First Order
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Day of the latest order.
+	column 'Last Order'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: b01c7270-45ce-53c6-9d01-32dcd1a59774
+		summarizeBy: none
+		sourceColumn: Last Order
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_customer"),
+				    Kept = Table.SelectColumns(Source, {"customer_key", "customer_label", "country_key", "value_tier", "first_order_date", "last_order_date"}),
+				    Renamed = Table.RenameColumns(Kept, {{"customer_label", "Customer"}, {"country_key", "Home Country"}, {"value_tier", "Value Tier"}, {"first_order_date", "First Order"}, {"last_order_date", "Last Order"}})
+				in
+				    Renamed

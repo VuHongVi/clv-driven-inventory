@@ -1,0 +1,32 @@
+/// Countries of the customers.
+table Country
+	lineageTag: 88596558-2bc9-5a57-a46e-bc5bc88b5abb
+
+	/// Country as in the source.
+	column Country
+		dataType: string
+		isKey
+		lineageTag: 4205105c-e289-5000-866d-42a361a2b626
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = User
+
+	/// United Kingdom, Rest of Europe, Rest of the world or Unknown.
+	column Region
+		dataType: string
+		lineageTag: 95ea93cf-9c0a-5723-a7f6-cbb1ac4785df
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = User
+
+	partition Country = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_country"),
+				    Kept = Table.SelectColumns(Source, {"country_key", "region"}),
+				    Renamed = Table.RenameColumns(Kept, {{"country_key", "Country"}, {"region", "Region"}})
+				in
+				    Renamed

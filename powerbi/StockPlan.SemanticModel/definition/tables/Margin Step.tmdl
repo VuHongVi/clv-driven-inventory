@@ -1,0 +1,17 @@
+/// Columns of the table that repeats the comparison under other assumptions.
+table 'Margin Step'
+	lineageTag: 90b9c4c3-0443-5f9b-878f-f5407c24f729
+
+	column Margin
+		dataType: double
+		formatString: 0%
+		lineageTag: fe3ee740-3cc1-5318-a1ac-5180d3890fb3
+		summarizeBy: none
+		sourceColumn: [Margin]
+
+		annotation SummarizationSetBy = User
+
+	partition 'Margin Step' = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS ( GENERATESERIES ( 30, 50, 5 ), "Margin", DIVIDE ( [Value], 100 ) )

@@ -1,0 +1,34 @@
+/// Lead times the rules were replayed for.
+table 'Lead Time'
+	lineageTag: d01106cb-53e5-5e99-9d18-09c0a3cefa16
+
+	/// Weeks between order and delivery.
+	column Weeks
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 21efefd6-7822-5394-a4a0-2e1c9826de91
+		summarizeBy: none
+		sourceColumn: Weeks
+
+		annotation SummarizationSetBy = User
+
+	/// For example '4 weeks'.
+	column 'Lead Time'
+		dataType: string
+		lineageTag: ffab14db-18c2-5c0f-9d53-e4459ff0605d
+		summarizeBy: none
+		sourceColumn: Lead Time
+		sortByColumn: Weeks
+
+		annotation SummarizationSetBy = User
+
+	partition 'Lead Time' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_lead_time"),
+				    Kept = Table.SelectColumns(Source, {"lead_time_weeks", "lead_time_label"}),
+				    Renamed = Table.RenameColumns(Kept, {{"lead_time_weeks", "Weeks"}, {"lead_time_label", "Lead Time"}})
+				in
+				    Renamed

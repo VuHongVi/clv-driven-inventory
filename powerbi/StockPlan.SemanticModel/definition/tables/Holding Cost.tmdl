@@ -1,0 +1,22 @@
+/// What-if: yearly cost of keeping stock, as a share of its purchase price.
+table 'Holding Cost'
+	lineageTag: d29450dc-20e2-5afc-987e-dccd18fe530c
+
+	column Value
+		dataType: double
+		formatString: 0%
+		lineageTag: 8e28cd2f-5913-5489-bc6e-2e6bdb70ede0
+		summarizeBy: none
+		sourceColumn: [Value]
+		
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Holding Cost' = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS ( GENERATESERIES ( 5, 50, 5 ), "Value", DIVIDE ( [Value], 100 ) )

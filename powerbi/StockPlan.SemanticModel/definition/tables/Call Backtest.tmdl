@@ -1,0 +1,116 @@
+/// How the call list did on seven past dates, judged by the 26 weeks after each date. Grain: date.
+table 'Call Backtest'
+	lineageTag: 7d58c6ba-2dd5-5f8a-812d-d84b9f37890f
+
+	/// The list was made on this day, with data from before.
+	column 'List Date'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 84bc5d86-1922-53af-b24d-dfcd2512a8f0
+		summarizeBy: none
+		sourceColumn: List Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Customers on the list.
+	column n_listed
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6bb27fac-aa3e-55da-ae72-1615439d522d
+		summarizeBy: none
+		sourceColumn: n_listed
+
+		annotation SummarizationSetBy = User
+
+	/// Share of listed customers without an order in the next 26 weeks.
+	column listed_gone_share
+		dataType: double
+		isHidden
+		lineageTag: c3a1d5bd-e2f3-5aeb-b95c-ddda8433d41c
+		summarizeBy: none
+		sourceColumn: listed_gone_share
+
+		annotation SummarizationSetBy = User
+
+	/// The same for key customers who were not on the list.
+	column others_gone_share
+		dataType: double
+		isHidden
+		lineageTag: ecb1885d-c9df-50ff-aaad-67b46cf16287
+		summarizeBy: none
+		sourceColumn: others_gone_share
+
+		annotation SummarizationSetBy = User
+
+	/// What listed customers would have bought at the pace of all key customers.
+	column listed_usual_sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: 013c24e6-67b9-58b9-90a9-7fd98e3470cb
+		summarizeBy: none
+		sourceColumn: listed_usual_sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// What they did buy.
+	column listed_sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: 087387c6-d109-53f3-8909-2aff0ed8bc27
+		summarizeBy: none
+		sourceColumn: listed_sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Ranking quality of 'days since the last order'. 0.5 is chance, 1 is perfect.
+	column auc_days_since_last_order
+		dataType: double
+		isHidden
+		lineageTag: 0007b58e-58ad-5d06-9352-1877d2fe3e88
+		summarizeBy: none
+		sourceColumn: auc_days_since_last_order
+
+		annotation SummarizationSetBy = User
+
+	/// Ranking quality of the standard BG/NBD model.
+	column auc_standard_model
+		dataType: double
+		isHidden
+		lineageTag: fddf240e-764a-5ce7-bf48-b67df38a4d77
+		summarizeBy: none
+		sourceColumn: auc_standard_model
+
+		annotation SummarizationSetBy = User
+
+	/// Ranking quality of the model with the seasonal clock.
+	column auc_seasonal_model
+		dataType: double
+		isHidden
+		lineageTag: 675fc733-f088-5383-8370-63714a6833df
+		summarizeBy: none
+		sourceColumn: auc_seasonal_model
+
+		annotation SummarizationSetBy = User
+
+	/// Month of the list, short enough for the axis.
+	column 'List Month' =
+			FORMAT ( 'Call Backtest'[List Date], "mmm yyyy" )
+		dataType: string
+		lineageTag: 05632763-c815-5a44-b27e-6e1a13338517
+		summarizeBy: none
+		sortByColumn: 'List Date'
+
+		annotation SummarizationSetBy = User
+
+	partition 'Call Backtest' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("mart_call_backtest"),
+				    Kept = Table.SelectColumns(Source, {"cutoff_date", "n_listed", "listed_gone_share", "others_gone_share", "listed_usual_sales_gbp", "listed_sales_gbp", "auc_days_since_last_order", "auc_standard_model", "auc_seasonal_model"}),
+				    Renamed = Table.RenameColumns(Kept, {{"cutoff_date", "List Date"}})
+				in
+				    Renamed

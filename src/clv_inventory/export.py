@@ -32,7 +32,8 @@ def export_tables() -> None:
     with duckdb.connect(str(DATABASE), read_only=True) as connection:
         for name in TABLES:
             path = (TARGET / f"{name}.parquet").as_posix()
-            connection.execute(f"copy marts.{name} to '{path}' (format parquet, compression zstd)")
+            query = f"from marts.{name} order by all"  # a fixed order: unchanged data gives an unchanged file
+            connection.execute(f"copy ({query}) to '{path}' (format parquet, compression zstd)")
 
 
 def label(kind: str, check: str, table: str, column: str = "") -> dict:

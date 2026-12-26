@@ -1,0 +1,121 @@
+/// Every idea on one scale: pounds per year against the rule without that idea. Grain: lever.
+table Lever
+	lineageTag: 84bbfdd2-704b-5072-b849-90f50ce68a9f
+
+	/// Key.
+	column lever_key
+		dataType: string
+		isHidden
+		lineageTag: 8cbfdccc-77aa-58b3-83c4-8ea2178b679d
+		summarizeBy: none
+		sourceColumn: lever_key
+
+		annotation SummarizationSetBy = User
+
+	/// Name for reports.
+	column Idea
+		dataType: string
+		lineageTag: c00f8440-5256-58e2-9b64-1ce96d34b0b4
+		summarizeBy: none
+		sourceColumn: Idea
+		sortByColumn: lever_sort
+
+		annotation SummarizationSetBy = User
+
+	/// Whether the idea changes the rule or only refines the safety stock per class, customer or product. Total: both rule changes together.
+	column 'Kind of Idea'
+		dataType: string
+		lineageTag: 84702953-cfdd-534b-b918-32e69578cd53
+		summarizeBy: none
+		sourceColumn: Kind of Idea
+
+		annotation SummarizationSetBy = User
+
+	/// Order in reports.
+	column lever_sort
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: cb1a10c3-9a57-5a41-9a65-39904e8b6909
+		summarizeBy: none
+		sourceColumn: lever_sort
+
+		annotation SummarizationSetBy = User
+
+	/// The rule without this idea.
+	column 'Compared With'
+		dataType: string
+		lineageTag: b6d57641-19d0-5336-808a-12456902d636
+		summarizeBy: none
+		sourceColumn: Compared With
+
+		annotation SummarizationSetBy = User
+
+	/// One-sentence explanation.
+	column 'What It Does'
+		dataType: string
+		lineageTag: bb9a12ea-fed2-5fd3-a616-3aa8bb261b64
+		summarizeBy: none
+		sourceColumn: What It Does
+
+		annotation SummarizationSetBy = User
+
+	/// Saving per year. Negative when the idea costs money.
+	column saving_gbp
+		dataType: double
+		isHidden
+		lineageTag: d8111fd1-035c-56f9-a9cf-9c009535a93d
+		summarizeBy: none
+		sourceColumn: saving_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Lower end of the 95% interval.
+	column saving_low_gbp
+		dataType: double
+		isHidden
+		lineageTag: a622649c-5b30-531e-bbab-7d066dbf4623
+		summarizeBy: none
+		sourceColumn: saving_low_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Upper end of the 95% interval.
+	column saving_high_gbp
+		dataType: double
+		isHidden
+		lineageTag: 6416d2c2-8d64-59c4-9a40-2a42b309e5c2
+		summarizeBy: none
+		sourceColumn: saving_high_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// The same saving when the cover is learned on one half-year and judged on the other.
+	column saving_blind_gbp
+		dataType: double
+		isHidden
+		lineageTag: a435eb9d-83d2-5e4f-96a7-b1883e60264d
+		summarizeBy: none
+		sourceColumn: saving_blind_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Name of the idea with its saving per year, for the axis of the chart.
+	column 'Idea with Saving' =
+			Lever[Idea] & "   " & FORMAT ( Lever[saving_gbp], "+\£#,0,K;-\£#,0,K" )
+		dataType: string
+		lineageTag: 2d754452-66f6-5541-a161-0779511f329e
+		summarizeBy: none
+		sortByColumn: lever_sort
+
+		annotation SummarizationSetBy = User
+
+	partition Lever = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("mart_lever_saving"),
+				    Kept = Table.SelectColumns(Source, {"lever_key", "lever_name", "lever_group", "lever_sort", "compared_with", "what_it_does", "saving_gbp", "saving_low_gbp", "saving_high_gbp", "saving_blind_gbp"}),
+				    Renamed = Table.RenameColumns(Kept, {{"lever_name", "Idea"}, {"lever_group", "Kind of Idea"}, {"compared_with", "Compared With"}, {"what_it_does", "What It Does"}})
+				in
+				    Renamed

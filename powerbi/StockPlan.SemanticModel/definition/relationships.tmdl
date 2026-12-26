@@ -1,0 +1,96 @@
+relationship 880e75bd-825a-576d-80ba-e893814ccefc
+	fromColumn: Sales.date_day
+	toColumn: Date.Date
+
+relationship aebf48cc-5d49-5983-9519-d3172f8d4f50
+	fromColumn: Returns.date_day
+	toColumn: Date.Date
+
+relationship bc1d8889-bac6-5eb6-9d5f-11bdfbf60fe1
+	fromColumn: 'Stock Adjustment'.date_day
+	toColumn: Date.Date
+
+relationship 19f2a973-289d-5067-8785-b6ccf55d9cec
+	fromColumn: 'Product Week'.week_start_date
+	toColumn: Date.Date
+
+relationship e82fa398-998e-5afc-bbb4-eea56b658c5b
+	fromColumn: 'Customer Month'.month_start_date
+	toColumn: Date.Date
+
+relationship c038323e-7ee7-50ad-9464-93f3371539c3
+	fromColumn: 'Policy Week'.week_start_date
+	toColumn: Date.Date
+
+relationship e4e2c1f7-43bf-5dd2-8dd2-3918e0bd763c
+	fromColumn: 'Call Backtest'.'List Date'
+	toColumn: Date.Date
+
+relationship d7b14adc-5dee-592d-8ee3-6d7a29245cec
+	fromColumn: Sales.product_key
+	toColumn: Product.Code
+
+relationship 08f661e7-6bf4-5722-a195-5f5feef19991
+	fromColumn: Returns.product_key
+	toColumn: Product.Code
+
+relationship 2f5ff163-9d00-5fdd-83a7-6107fd540b3b
+	fromColumn: 'Stock Adjustment'.product_key
+	toColumn: Product.Code
+
+relationship a3a57ac0-1554-59f3-9e4c-b7fc26504a71
+	fromColumn: 'Product Week'.product_key
+	toColumn: Product.Code
+
+relationship dbf8d8ab-4400-5fbb-8480-9558760ad5a3
+	fromColumn: 'Product Policy'.product_key
+	toColumn: Product.Code
+
+relationship 90af130c-4f89-50a1-a67c-d628981228a9
+	fromColumn: Sales.customer_key
+	toColumn: Customer.customer_key
+
+relationship d4b48f6b-5542-5a98-a8e8-f87248e215ce
+	fromColumn: Returns.customer_key
+	toColumn: Customer.customer_key
+
+relationship 0f0893aa-d80d-5c2f-93a5-86818cb8f6fd
+	fromColumn: 'Customer Month'.customer_key
+	toColumn: Customer.customer_key
+
+relationship ae6727bd-be17-5c07-abcc-f59aa655c28b
+	fromCardinality: one
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Stock Target'.product_key
+	toColumn: Product.Code
+
+relationship ec1f6347-e2cc-56e6-b8f3-82420a659bda
+	fromCardinality: one
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Customer State'.customer_key
+	toColumn: Customer.customer_key
+
+relationship d79e9496-20c2-5b8f-ac02-c0d618a6b109
+	fromColumn: Sales.country_key
+	toColumn: Country.Country
+
+relationship e18b41ce-e117-50f6-93f0-3d1162ab1caa
+	fromColumn: 'Policy Replay'.rule_key
+	toColumn: Rule.rule_key
+
+relationship d762f871-4503-514e-ad06-3cb2f59b5435
+	fromColumn: 'Policy Week'.rule_key
+	toColumn: Rule.rule_key
+
+relationship 06f32db6-5527-566f-8625-8ea75589d0ca
+	fromColumn: 'Product Policy'.rule_key
+	toColumn: Rule.rule_key
+
+relationship a886a0ff-ed7b-5c8c-add6-05f9d7d4bb87
+	fromColumn: 'Policy Replay'.lead_time_weeks
+	toColumn: 'Lead Time'.Weeks
+
+relationship 9f601982-3d55-5ef1-a6c4-837d66024fb1
+	fromColumn: 'Policy Replay'.cover
+	toColumn: Cover.Cover
+

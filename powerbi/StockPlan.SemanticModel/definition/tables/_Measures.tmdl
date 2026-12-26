@@ -1,0 +1,994 @@
+/// Home of every measure.
+table _Measures
+	lineageTag: 723ff229-76d3-5a8d-83a4-daee6c859fe5
+
+	/// Product sales on the days in context, before returns.
+	measure 'Gross Sales' = SUM ( Sales[sales_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 1 Today
+		lineageTag: f2a2a46c-91ef-565b-bdba-9572c5212a6d
+
+	/// Value of goods that came back.
+	measure 'Returned Sales' = SUM ( Returns[returned_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 1 Today
+		lineageTag: 69a24b4c-1c28-589f-a9ec-b72e0da8e47c
+
+	/// Product sales minus returns.
+	measure 'Net Sales' = [Gross Sales] - [Returned Sales]
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 1 Today
+		lineageTag: 2720ef03-3baa-5045-99be-9e28685a4d86
+
+	/// Units sold, before returns.
+	measure 'Units Sold' = SUM ( Sales[units] )
+		formatString: #,0
+		displayFolder: 1 Today
+		lineageTag: 3b126c3a-6bed-516c-a76a-a7f41fb88b8c
+
+	/// Share of sales from orders larger than eight weeks of normal sales of that product.
+	measure 'Bulk Share of Sales' = DIVIDE ( CALCULATE ( [Gross Sales], Sales[is_bulk_order] = TRUE () ) + 0, [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: 1 Today
+		lineageTag: 51c78af0-4476-5220-9695-ed54d188c305
+
+	/// Sales of the products in context over the last 52 weeks.
+	measure 'Sales, Last 52 Weeks' = SUM ( Product[sales_last_52w_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 1 Today
+		lineageTag: c1681f21-f302-5a39-9a9b-98ff8a7ac35f
+
+	/// Customers who bought the product in the last 52 weeks. Only meaningful for one product.
+	measure 'Customers, Last 52 Weeks' = SUM ( Product[n_customers_last_52w] )
+		formatString: #,0
+		displayFolder: 1 Today
+		lineageTag: bf51226c-79f0-5c4b-8adc-dbf96c1807e8
+
+	/// Products in context.
+	measure Products = COUNTROWS ( Product )
+		formatString: #,0
+		displayFolder: 1 Today
+		lineageTag: bcc19222-668e-530e-bd52-e43ecde219fd
+
+	/// Assumed gross margin. 40% when nothing is selected.
+	measure 'Selected Margin' = SELECTEDVALUE ( 'Margin Step'[Margin], SELECTEDVALUE ( 'Gross Margin'[Value], 0.4 ) )
+		formatString: 0%
+		displayFolder: 2 Cost of a rule
+		lineageTag: 6b8884a5-0c45-5d19-993f-79e59e7d564b
+
+	/// Assumed yearly cost of keeping stock, as a share of its purchase price. 25% when nothing is selected.
+	measure 'Selected Holding Cost' = SELECTEDVALUE ( 'Holding Step'[Holding], SELECTEDVALUE ( 'Holding Cost'[Value], 0.25 ) )
+		formatString: 0%
+		displayFolder: 2 Cost of a rule
+		lineageTag: 3ef0f661-f3d8-5f08-9ccf-1ddd4bd0f1c9
+
+	/// Weeks between order and delivery. 4 when nothing is selected.
+	measure 'Selected Lead Time' = SELECTEDVALUE ( 'Lead Time'[Weeks], 4 )
+		formatString: 0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 5522ac4a-590f-5043-b20c-43a027c5f5d8
+
+	/// Weeks in which the rules were replayed on real orders.
+	measure 'Weeks Replayed' =
+			CALCULATE (
+			    SUMX ( DISTINCT ( 'Policy Replay'[half_year] ), CALCULATE ( MAX ( 'Policy Replay'[n_weeks] ) ) ),
+			    REMOVEFILTERS ( Rule ), REMOVEFILTERS ( 'Lead Time' ), REMOVEFILTERS ( Cover )
+			)
+		formatString: 0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 90bf698c-7b02-5ac9-87ba-255ef7b23c29
+
+	/// Yearly cost of keeping the average stock, for one rule and one safety factor.
+	measure 'Keeping Stock at Cover' =
+			VAR Margin = [Selected Margin]
+			VAR Holding = [Selected Holding Cost]
+			VAR LeadTime = [Selected Lead Time]
+			VAR Weeks = [Weeks Replayed]
+			RETURN
+			    CALCULATE (
+			        SUMX ( 'Policy Replay', 'Policy Replay'[average_stock_gbp] * 'Policy Replay'[n_weeks] ),
+			        'Lead Time'[Weeks] = LeadTime
+			    ) * ( 1 - Margin ) * Holding / Weeks
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 33016813-30e6-5f65-bbd4-c5c376ea37f0
+
+	/// Margin lost in a year because the shelf was empty, for one rule and one safety factor.
+	measure 'Lost Margin at Cover' =
+			VAR Margin = [Selected Margin]
+			VAR LeadTime = [Selected Lead Time]
+			VAR Weeks = [Weeks Replayed]
+			RETURN
+			    CALCULATE ( SUM ( 'Policy Replay'[lost_sales_gbp] ), 'Lead Time'[Weeks] = LeadTime ) * Margin * 52 / Weeks
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 8ce55674-ad25-5ecf-812c-829f9b8761e1
+
+	/// Keeping stock plus lost margin, for one rule and one safety factor. This is the curve that has a minimum.
+	measure 'Yearly Cost at Cover' = [Keeping Stock at Cover] + [Lost Margin at Cover]
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 52d60b8f-741b-508c-bfe3-94df12e08c10
+
+	/// Safety factor with the lowest yearly cost, for the rule in context.
+	measure 'Best Cover' =
+			VAR Costs = ADDCOLUMNS ( ALL ( Cover[Cover] ), "@cost", [Yearly Cost at Cover] )
+			RETURN
+			    MAXX ( TOPN ( 1, FILTER ( Costs, NOT ISBLANK ( [@cost] ) ), [@cost], ASC ), Cover[Cover] )
+		formatString: 0.0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 437f4ab1-bd08-5d35-b6f9-c80a71395173
+
+	/// Yearly cost of the rule in context when its safety factor is set as well as possible.
+	measure 'Yearly Cost' = MINX ( ALL ( Cover[Cover] ), [Yearly Cost at Cover] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: e4c11f16-5019-5df9-ae43-3bde528245f3
+
+	/// Part of the yearly cost that comes from keeping stock.
+	measure 'Keeping Stock' =
+			VAR Best = [Best Cover]
+			RETURN
+			    CALCULATE ( [Keeping Stock at Cover], Cover[Cover] = Best )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: f852fce2-f073-559b-adfa-d224ff6f2bdc
+
+	/// Part of the yearly cost that comes from empty shelves.
+	measure 'Lost Margin' =
+			VAR Best = [Best Cover]
+			RETURN
+			    CALCULATE ( [Lost Margin at Cover], Cover[Cover] = Best )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: 0568cb8d-be04-5675-b0c5-82347fe0cb98
+
+	/// Average stock on the shelf over the year, at selling price.
+	measure 'Average Stock at Selling Price' =
+			VAR Best = [Best Cover]
+			VAR LeadTime = [Selected Lead Time]
+			RETURN
+			    CALCULATE (
+			        DIVIDE ( SUMX ( 'Policy Replay', 'Policy Replay'[average_stock_gbp] * 'Policy Replay'[n_weeks] ), SUM ( 'Policy Replay'[n_weeks] ) ),
+			        Cover[Cover] = Best,
+			        'Lead Time'[Weeks] = LeadTime
+			    )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: d20bdcc0-896f-58b6-a755-d1b0ea465c21
+
+	/// Average stock on the shelf over the year, at purchase price: the cash that is tied up.
+	measure 'Average Stock' = [Average Stock at Selling Price] * ( 1 - [Selected Margin] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 2 Cost of a rule
+		lineageTag: f6d8f381-5db2-5cf3-98f2-903cbcbd6e02
+
+	/// Share of wanted sales that the shelf could not serve.
+	measure 'Lost Sales Share' =
+			VAR Best = [Best Cover]
+			VAR LeadTime = [Selected Lead Time]
+			RETURN
+			    CALCULATE (
+			        DIVIDE ( SUM ( 'Policy Replay'[lost_sales_gbp] ), SUM ( 'Policy Replay'[wanted_sales_gbp] ) ),
+			        Cover[Cover] = Best,
+			        'Lead Time'[Weeks] = LeadTime
+			    )
+		formatString: 0.0%
+		displayFolder: 2 Cost of a rule
+		lineageTag: 46561617-fb7e-5dd0-a102-3a53f6e1eb38
+
+	/// Yearly cost of ordering up to a multiple of the last 12 weeks.
+	measure 'Cost, Simple Rule' = CALCULATE ( [Yearly Cost], Rule[rule_key] = "simple" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: bf3faa09-e0fb-5767-a749-b956805b88f4
+
+	/// Yearly cost of the recommended rule.
+	measure 'Cost, New Rule' = CALCULATE ( [Yearly Cost], Rule[rule_key] = "recommended" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 46347a98-4f1c-5204-9850-c7fbddfa2d57
+
+	/// Saving per year of the recommended rule against the simple one.
+	measure Saving = [Cost, Simple Rule] - [Cost, New Rule]
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 9ca01705-d043-5811-b1f3-f7799b9f4595
+
+	/// Saving as a share of the cost of the simple rule.
+	measure 'Saving Share' = DIVIDE ( [Saving], [Cost, Simple Rule] )
+		formatString: 0%
+		displayFolder: 3 Saving
+		lineageTag: a7f11ecd-0046-5d85-b388-a35b726991fb
+
+	/// Lower end of the 95% interval of the saving, at the standard assumptions.
+	measure 'Saving Low' = CALCULATE ( SUM ( Lever[saving_low_gbp] ), Lever[lever_key] = "both_rule_changes", REMOVEFILTERS ( Lever ) )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: e23b31e7-ae1d-5be1-88c8-8a6ab0d7ad6c
+
+	/// Upper end of the 95% interval of the saving, at the standard assumptions.
+	measure 'Saving High' = CALCULATE ( SUM ( Lever[saving_high_gbp] ), Lever[lever_key] = "both_rule_changes", REMOVEFILTERS ( Lever ) )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 73e955c5-4e7b-5cd8-9525-8297d55f00c3
+
+	/// Cash tied up in stock under the simple rule.
+	measure 'Stock, Simple Rule' = CALCULATE ( [Average Stock], Rule[rule_key] = "simple" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: c30c2c40-5f5a-553d-aa34-1dfd133dd92b
+
+	/// Cash tied up in stock under the recommended rule.
+	measure 'Stock, New Rule' = CALCULATE ( [Average Stock], Rule[rule_key] = "recommended" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 335865b7-4042-52b8-9d51-b1c994d9325a
+
+	/// Cash that is no longer tied up in stock.
+	measure 'Cash Freed' = [Stock, Simple Rule] - [Stock, New Rule]
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: ebbe1dec-4d25-51dc-802f-3be4a2be68fe
+
+	/// Share of wanted sales lost under the simple rule.
+	measure 'Lost Sales, Simple Rule' = CALCULATE ( [Lost Sales Share], Rule[rule_key] = "simple" )
+		formatString: 0.0%
+		displayFolder: 3 Saving
+		lineageTag: b9ab7e9b-bf06-5387-a413-96b37ebd0e5f
+
+	/// Share of wanted sales lost under the recommended rule.
+	measure 'Lost Sales, New Rule' = CALCULATE ( [Lost Sales Share], Rule[rule_key] = "recommended" )
+		formatString: 0.0%
+		displayFolder: 3 Saving
+		lineageTag: e2bb6df5-e5fa-5105-b9ab-5fd3b04aed05
+
+	/// Safety factor that suits the simple rule best.
+	measure 'Best Cover, Simple Rule' = CALCULATE ( [Best Cover], Rule[rule_key] = "simple" )
+		formatString: 0.0
+		displayFolder: 3 Saving
+		lineageTag: 7cd21f23-aa06-5feb-bada-c17ab7a365b4
+
+	/// Safety factor that suits the recommended rule best.
+	measure 'Best Cover, New Rule' = CALCULATE ( [Best Cover], Rule[rule_key] = "recommended" )
+		formatString: 0.0
+		displayFolder: 3 Saving
+		lineageTag: b744446e-c213-5833-81c8-2ecc36c269a7
+
+	/// Yearly cost by safety factor, simple rule.
+	measure 'Cost Curve, Simple Rule' = CALCULATE ( [Yearly Cost at Cover], Rule[rule_key] = "simple" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 3b30f333-0e5a-56f6-a405-dfffa77711f1
+
+	/// Yearly cost by safety factor, bulk orders get a delivery date.
+	measure 'Cost Curve, Bulk Quoted' = CALCULATE ( [Yearly Cost at Cover], Rule[rule_key] = "bulk_quoted" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: a8c61d29-7b7a-5885-9099-4c73e6f7a086
+
+	/// Yearly cost by safety factor, recommended rule.
+	measure 'Cost Curve, New Rule' = CALCULATE ( [Yearly Cost at Cover], Rule[rule_key] = "recommended" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 4b72936f-16d4-50cd-ad22-d87f4ccaaf45
+
+	/// Marks the best safety factor of the simple rule.
+	measure 'Lowest Point, Simple Rule' = IF ( ROUND ( SELECTEDVALUE ( Cover[Cover] ) - [Best Cover, Simple Rule], 3 ) = 0, [Cost Curve, Simple Rule] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 3652cf7a-c79b-540c-9b44-102badb39115
+
+	/// Marks the best safety factor of the recommended rule.
+	measure 'Lowest Point, New Rule' = IF ( ROUND ( SELECTEDVALUE ( Cover[Cover] ) - [Best Cover, New Rule], 3 ) = 0, [Cost Curve, New Rule] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 3 Saving
+		lineageTag: 329c3403-17f7-5799-9ce1-bb4833fd786c
+
+	/// Saving per year of one idea against the rule without it. Negative: the idea costs money.
+	measure 'Idea Saving' = SUM ( Lever[saving_gbp] )
+		formatString: +\£#,0;-\£#,0;\£0
+		displayFolder: 4 Ideas
+		lineageTag: 5da3f0ef-9ffb-59e8-bf2e-a4455864f130
+
+	/// Lower end of the 95% interval.
+	measure 'Idea Saving Low' = SUM ( Lever[saving_low_gbp] )
+		formatString: +\£#,0;-\£#,0;\£0
+		displayFolder: 4 Ideas
+		lineageTag: 3f961fdd-49b2-528e-85e2-df3ebe1f7891
+
+	/// Upper end of the 95% interval.
+	measure 'Idea Saving High' = SUM ( Lever[saving_high_gbp] )
+		formatString: +\£#,0;-\£#,0;\£0
+		displayFolder: 4 Ideas
+		lineageTag: c46ef48b-aa53-5811-b7e9-b4e22ed57878
+
+	/// Stock at selling price at the end of the week, simple rule.
+	measure 'Stock in the Week, Simple Rule' = CALCULATE ( SUM ( 'Policy Week'[stock_gbp] ), Rule[rule_key] = "simple" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 4 Ideas
+		lineageTag: a1751a0e-0c75-5ca8-a58f-54c05fda4f76
+
+	/// Stock at selling price at the end of the week, recommended rule.
+	measure 'Stock in the Week, New Rule' = CALCULATE ( SUM ( 'Policy Week'[stock_gbp] ), Rule[rule_key] = "recommended" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 4 Ideas
+		lineageTag: 8029bb9e-d79f-5c24-93d8-ab4fef16053f
+
+	/// Products with an order-up-to level for Monday 12 December 2011.
+	measure 'Products to Order' = COUNTROWS ( 'Stock Target' )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: 3955bac1-02ed-55f9-a94e-ae28435f1947
+
+	/// Average weekly units over the last 12 weeks, without bulk orders.
+	measure 'Usual Weekly Units' = SUM ( 'Stock Target'[weekly_units_recent] )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: b31271b4-ce3c-5025-a69a-15d294e8b640
+
+	/// Demand expected until the next delivery can arrive.
+	measure 'Expected Units' = SUM ( 'Stock Target'[expected_units] )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: 04ada065-e672-5ed7-94a8-ebbf4d2875fc
+
+	/// Order until stock on hand plus stock on order reaches this number of units.
+	measure 'Order-up-to Level' = SUM ( 'Stock Target'[target_units] )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: 6a6692d6-dbec-5ad3-afd6-5f722bd5fc18
+
+	/// The same level under the simple rule.
+	measure 'Order-up-to Level, Simple Rule' = SUM ( 'Stock Target'[simple_target_units] )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: bfae8c2e-48aa-59c2-aca3-cefd57ba1f4f
+
+	/// An order above this many units gets a delivery date. Only meaningful for one product.
+	measure 'Bulk Limit' = SUM ( 'Stock Target'[bulk_limit_units] )
+		formatString: #,0
+		displayFolder: 5 Order list
+		lineageTag: 1be3be17-599f-5da2-a947-3f982dbcdb66
+
+	/// Order-up-to level at selling price.
+	measure 'Target Value' = SUM ( 'Stock Target'[target_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 5 Order list
+		lineageTag: eb7b5b23-41b5-5c8e-8611-634e701bbe21
+
+	/// Order-up-to level of the simple rule at selling price.
+	measure 'Target Value, Simple Rule' = SUM ( 'Stock Target'[simple_target_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 5 Order list
+		lineageTag: bd81e31f-bb38-5c75-b372-7c94c981d4b3
+
+	/// Stock that the simple rule would ask for and the recommended rule does not, at selling price.
+	measure 'Stock Avoided' = [Target Value, Simple Rule] - [Target Value]
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 5 Order list
+		lineageTag: 28cb85cc-b16b-5157-ace3-b5f234181901
+
+	/// Target of the simple rule as a multiple of the recommended one.
+	measure 'Times as Much' = DIVIDE ( [Target Value, Simple Rule], [Target Value] )
+		formatString: 0.0
+		displayFolder: 5 Order list
+		lineageTag: 75ef9575-5cdb-550d-a1b2-05a02616948f
+
+	/// Customers with an order in the last 52 weeks.
+	measure 'Active Customers' = CALCULATE ( COUNTROWS ( 'Customer State' ), 'Customer State'[sales_last_52w_gbp] > 0 )
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: 7806cf58-6245-51dd-ac71-8a9fe69e5d62
+
+	/// The top 20% of active customers by sales of the last 52 weeks.
+	measure 'Key Customers' = CALCULATE ( COUNTROWS ( 'Customer State' ), 'Customer State'[Key Customer] = TRUE () )
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: ec13a1b8-96bb-5a81-902c-1c73fee8fd65
+
+	/// Share of the last 52 weeks' sales that key customers bring.
+	measure 'Key Customer Share' = DIVIDE ( CALCULATE ( SUM ( 'Customer State'[sales_last_52w_gbp] ), 'Customer State'[Key Customer] = TRUE () ), SUM ( 'Customer State'[sales_last_52w_gbp] ) )
+		formatString: 0%
+		displayFolder: 6 Customers
+		lineageTag: 22760e1a-7365-57d4-8531-852c82765e15
+
+	/// Key customers who have been silent for much longer than usual.
+	measure 'Customers to Call' = CALCULATE ( COUNTROWS ( 'Customer State' ), 'Customer State'[On the Call List] = TRUE () ) + 0
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: 9475fd94-69f4-539b-ae40-3bff1afc67f6
+
+	/// What the listed customers bought in the last 52 weeks.
+	measure 'Sales of Listed Customers' = CALCULATE ( SUM ( 'Customer State'[sales_last_52w_gbp] ), 'Customer State'[On the Call List] = TRUE () )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 6 Customers
+		lineageTag: 13bc2309-3e67-5dd6-a42e-4bb924e8f154
+
+	/// Chance that the customer has left, times sales of the last 52 weeks.
+	measure 'Sales at Risk' = CALCULATE ( SUM ( 'Customer State'[sales_at_risk_gbp] ), 'Customer State'[On the Call List] = TRUE () )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 6 Customers
+		lineageTag: 60a0633c-cb87-55bf-bee0-ce470d42146d
+
+	/// Days between two orders that are usual for this customer.
+	measure 'Usual Gap' = AVERAGE ( 'Customer State'[usual_gap_days] )
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: c3faced5-b5da-50b0-ad36-aedecf47aac2
+
+	/// Days since the last order.
+	measure 'Silent Days' = AVERAGE ( 'Customer State'[silent_days] )
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: 0daee5d5-0042-5c3a-aac3-95dd8d550605
+
+	/// Current silence as a multiple of the usual gap.
+	measure 'Times the Usual Gap' = DIVIDE ( [Silent Days], [Usual Gap] )
+		formatString: 0.0
+		displayFolder: 6 Customers
+		lineageTag: 72b1a9f5-81d8-5fe6-8815-9818fdd1b8c2
+
+	/// Chance that the customer still buys here, from the seasonal purchase model.
+	measure 'Chance Still Active' = AVERAGE ( 'Customer State'[p_active] )
+		formatString: 0%
+		displayFolder: 6 Customers
+		lineageTag: a8d5f31a-68f0-5f4b-8640-4df92852f859
+
+	/// Share of customers on the list who placed no order in the next 26 weeks.
+	measure 'Gone, on the List' = DIVIDE ( SUMX ( 'Call Backtest', 'Call Backtest'[listed_gone_share] * 'Call Backtest'[n_listed] ), SUM ( 'Call Backtest'[n_listed] ) )
+		formatString: 0%
+		displayFolder: 6 Customers
+		lineageTag: 27bb4f42-73ae-5919-bf16-63330087c96d
+
+	/// The same share for key customers who were not on the list.
+	measure 'Gone, Other Key Customers' = AVERAGE ( 'Call Backtest'[others_gone_share] )
+		formatString: 0%
+		displayFolder: 6 Customers
+		lineageTag: 185437d7-5e8b-5d06-a467-d78634e64d1a
+
+	/// Customers with their first order in this quarter.
+	measure 'Cohort Customers' = CALCULATE ( DISTINCTCOUNT ( 'Customer Month'[customer_key] ), 'Customer Month'[Months since First Order] = 0 )
+		formatString: #,0
+		displayFolder: 6 Customers
+		lineageTag: f80c2d95-4f5e-51da-8372-13fd0159b744
+
+	/// First day of the last month that is complete in the file.
+	measure 'Last Full Month' =
+			VAR LastDay = CALCULATE ( MAX ( Sales[date_day] ), REMOVEFILTERS () )
+			RETURN
+			    IF ( EOMONTH ( LastDay, 0 ) = LastDay, EOMONTH ( LastDay, -1 ) + 1, EOMONTH ( LastDay, -2 ) + 1 )
+		formatString: mmm yyyy
+		displayFolder: 6 Customers
+		lineageTag: 13d99457-0a49-5f1e-9741-dc51d1a0a47f
+
+	/// Share of the cohort that placed an order in this month after the first order. The unfinished last month is left out.
+	measure 'Ordered Again' =
+			VAR FullMonths = [Last Full Month]
+			VAR Buyers = CALCULATE ( COUNTROWS ( 'Customer Month' ), 'Customer Month'[n_orders] > 0, 'Customer Month'[month_start_date] <= FullMonths )
+			VAR Everyone = CALCULATE ( COUNTROWS ( 'Customer Month' ), 'Customer Month'[month_start_date] <= FullMonths )
+			RETURN
+			    DIVIDE ( Buyers, Everyone )
+		formatString: 0%
+		displayFolder: 6 Customers
+		lineageTag: 637516b4-17b5-56d0-8103-2b2b79f86184
+
+	/// From every line in the file to net product sales.
+	measure 'Sales by Step' = SUM ( 'Sales Step'[amount_gbp] )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 7 Data quality
+		lineageTag: 6351809f-2008-52fe-b5d2-39f3e3eaf0f4
+
+	/// Amount that a cleaning step takes off.
+	measure 'Taken Off' = - CALCULATE ( SUM ( 'Sales Step'[amount_gbp] ), 'Sales Step'[amount_gbp] < 0 )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 7 Data quality
+		lineageTag: 6a32a631-8f0c-551f-a470-1f4ed9a6a823
+
+	/// How much a plain sum of the file overstates sales.
+	measure Overcount =
+			VAR Raw = CALCULATE ( SUM ( 'Sales Step'[amount_gbp] ), REMOVEFILTERS ( 'Sales Step' ), 'Sales Step'[step_sort] = 1 )
+			VAR Net = CALCULATE ( SUM ( 'Sales Step'[amount_gbp] ), REMOVEFILTERS ( 'Sales Step' ), 'Sales Step'[step_sort] = 6 )
+			RETURN
+			    DIVIDE ( Raw, Net ) - 1
+		formatString: 0%
+		displayFolder: 7 Data quality
+		lineageTag: da1b8d58-70a0-5cf2-987e-d201af161d01
+
+	/// Rows, cells or products that the issue touches.
+	measure Affected = SUM ( 'Data Issue'[n_affected] )
+		formatString: #,0
+		displayFolder: 7 Data quality
+		lineageTag: 6e59e316-06ca-5e67-9dc2-ca3a4bb26f0f
+
+	/// Stock that was booked out without a sale, at selling price.
+	measure 'Written Off' = - CALCULATE ( SUM ( 'Stock Adjustment'[value_at_selling_price_gbp] ), 'Stock Adjustment'[units] < 0 )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 7 Data quality
+		lineageTag: 8f5c4974-05cc-5d33-a6bf-db09cdd81023
+
+	/// Write-offs with an empty reason.
+	measure 'Written Off without a Reason' = CALCULATE ( [Written Off], 'Stock Adjustment'[Reason] = "No reason given" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 7 Data quality
+		lineageTag: 31b2c125-39c6-54cf-bbc2-abdf56e89428
+
+	/// dbt tests that passed in the last run on GitHub.
+	measure 'Tests Passed' = CALCULATE ( COUNTROWS ( 'dbt Test' ), 'dbt Test'[Result] = "pass" ) + 0
+		formatString: #,0
+		displayFolder: 7 Data quality
+		lineageTag: 45485f2f-5d3d-5e93-bb79-f83e03597381
+
+	/// dbt tests in the last run on GitHub.
+	measure Tests = COUNTROWS ( 'dbt Test' )
+		formatString: #,0
+		displayFolder: 7 Data quality
+		lineageTag: 69a82ea8-c6b1-576a-a52d-2643eae4ea8e
+
+	/// Units sold in the week, without bulk orders.
+	measure 'Weekly Units, Regular' = SUM ( 'Product Week'[regular_units] )
+		formatString: #,0
+		displayFolder: 8 One product
+		lineageTag: 3ad4a889-b2fd-5843-8bf6-683ca483508e
+
+	/// Units sold in bulk orders in the week.
+	measure 'Weekly Units, Bulk' = SUM ( 'Product Week'[bulk_units] )
+		formatString: #,0
+		displayFolder: 8 One product
+		lineageTag: 3669fa2e-a224-561d-9a97-89e5e5fd14f3
+
+	/// Average stock in the replayed year, at selling price, simple rule.
+	measure 'Stock of the Product, Simple Rule' = CALCULATE ( SUM ( 'Product Policy'[average_stock_gbp] ), Rule[rule_key] = "simple" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 8 One product
+		lineageTag: f9f95562-7955-53e6-9cb5-19d958e48273
+
+	/// Average stock in the replayed year, at selling price, recommended rule.
+	measure 'Stock of the Product, New Rule' = CALCULATE ( SUM ( 'Product Policy'[average_stock_gbp] ), Rule[rule_key] = "recommended" )
+		formatString: \£#,0;-\£#,0;\£0
+		displayFolder: 8 One product
+		lineageTag: b3fa808d-378b-5e3f-a6e7-37fb6125a598
+
+	/// Answer on the Decision page.
+	measure 'Decision Answer' = "Two changes to the ordering rule save " & FORMAT ( [Saving], "\£#,0" ) & " a year. Stocking by customer value would not."
+		displayFolder: Text\Decision
+		lineageTag: 07249ace-09b2-5ea8-b486-07908f16a114
+
+	/// Second line on the Decision page: the rule it is compared with and the assumptions.
+	measure 'Decision Detail' =
+			"Simple rule: order up to a multiple of the last 12 weeks. Replayed on one year of real orders, with a " & FORMAT ( [Selected Margin], "0%" )
+			    & " margin, " & FORMAT ( [Selected Holding Cost], "0%" ) & " a year to keep stock and " & [Selected Lead Time] & " weeks to delivery."
+		displayFolder: Text\Decision
+		lineageTag: b276d3c3-330a-5f04-adff-ce9b41c652e2
+
+	/// Comparison under the yearly cost.
+	measure 'Cost Note' = "simple rule " & FORMAT ( [Cost, Simple Rule], "\£#,0,.0K" )
+		displayFolder: Text\Decision
+		lineageTag: 2775f167-8a84-55a0-b5ff-ff44c7ba2373
+
+	/// Share and interval under the saving.
+	measure 'Saving Note' = FORMAT ( [Saving Share], "0%" ) & " less, 95% interval " & FORMAT ( [Saving Low], "\£#,0,K" ) & " to " & FORMAT ( [Saving High], "\£#,0,K" )
+		displayFolder: Text\Decision
+		lineageTag: 28220633-e8b7-5946-95c8-aa8de4cf6ced
+
+	/// Comparison under the cash tied up in stock.
+	measure 'Stock Note' = "simple rule " & FORMAT ( [Stock, Simple Rule], "\£#,0,K" ) & ", frees " & FORMAT ( [Cash Freed], "\£#,0,K" )
+		displayFolder: Text\Decision
+		lineageTag: 2c41a786-9acf-5e6c-9e49-e3ef3a002201
+
+	/// Comparison under the lost sales.
+	measure 'Lost Sales Note' = "simple rule " & FORMAT ( [Lost Sales, Simple Rule], "0.0%" )
+		displayFolder: Text\Decision
+		lineageTag: 06bb147a-9889-5770-b144-6a20f3866197
+
+	/// Title of the chart that puts every idea on one scale.
+	measure 'Idea Title' = "Changing the rule pays. Special stock for a class or a customer does not."
+		displayFolder: Text\Decision
+		lineageTag: f8f7c951-849f-561f-9de7-3adf601ab787
+
+	/// Blue: changes of the rule. Orange: ideas that cost money. Grey: small or unclear.
+	measure 'Idea Colour' =
+			VAR Amount = [Idea Saving]
+			VAR High = [Idea Saving High]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        SELECTEDVALUE ( Lever[Kind of Idea] ) = "Change the rule", "#0F6E9A",
+			        Amount < 0 && ( ISBLANK ( High ) || High < 0 ), "#E4570B",
+			        "#A9AEB8"
+			    )
+		displayFolder: Text\Decision
+		lineageTag: d2f7a378-fa6c-5414-98ff-067c1060c564
+
+	/// Title of the weekly stock chart.
+	measure 'Stock Path Title' =
+			VAR Gaps =
+			    ADDCOLUMNS (
+			        VALUES ( 'Policy Week'[week_start_date] ),
+			        "@gap", [Stock in the Week, Simple Rule] - [Stock in the Week, New Rule]
+			    )
+			VAR Worst = TOPN ( 1, Gaps, [@gap], DESC )
+			RETURN
+			    "In " & FORMAT ( MAXX ( Worst, 'Policy Week'[week_start_date] ), "mmmm" ) & " the simple rule holds "
+			        & FORMAT ( MAXX ( Worst, [@gap] ), "\£#,0,,.0M" ) & " more stock"
+		displayFolder: Text\Decision
+		lineageTag: 52f9bbd6-1574-5ef5-ba29-0e35002f1ed5
+
+	/// First recommended action with its value.
+	measure 'Step 1' = "Saves " & FORMAT ( CALCULATE ( [Idea Saving], REMOVEFILTERS ( Lever ), Lever[lever_key] = "quote_bulk" ), "\£#,0,.0K" ) & " a year. Orders above 8 weeks of normal sales are bought for that customer."
+		displayFolder: Text\Decision
+		lineageTag: bd6de7b6-6d03-548c-a4ce-ca8c3945f9fc
+
+	/// Second recommended action with its value.
+	measure 'Step 2' = "Saves another " & FORMAT ( CALCULATE ( [Idea Saving], REMOVEFILTERS ( Lever ), Lever[lever_key] = "follow_season" ), "\£#,0,.0K" ) & " a year. The shelves are not full of Christmas goods in January."
+		displayFolder: Text\Decision
+		lineageTag: fcd6f013-334f-5f98-8412-4860153bf891
+
+	/// Third recommended action with its value.
+	measure 'Step 3' = "Worth up to " & FORMAT ( CALCULATE ( [Idea Saving], REMOVEFILTERS ( Lever ), Lever[lever_key] = "faster_supply" ), "\£#,0,.0K" ) & " a year on top. Set it against what the supplier asks."
+		displayFolder: Text\Decision
+		lineageTag: 7cd48aef-0427-501d-afd9-ed9b5b7395a0
+
+	/// Answer on the simulator page.
+	measure 'Simulator Answer' = "With these costs the new rule saves " & FORMAT ( [Saving], "\£#,0" ) & " a year, " & FORMAT ( [Saving Share], "0%" ) & " of what the simple rule costs."
+		displayFolder: Text\Simulator
+		lineageTag: 4954ba0b-5d46-599f-a5d6-21842bccc27c
+
+	/// Second line on the simulator page.
+	measure 'Simulator Detail' = "Both rules get the safety factor that suits them best. The cost is the holding cost of the stock plus the margin lost on empty shelves."
+		displayFolder: Text\Simulator
+		lineageTag: e0479672-b829-5c0e-8c61-9ff725956cfc
+
+	/// Share under the saving on the simulator page.
+	measure 'Saving Share Note' = FORMAT ( [Saving Share], "0%" ) & " of the cost of the simple rule"
+		displayFolder: Text\Simulator
+		lineageTag: e392b8f8-8d4e-5386-afc4-224f67d5dc1a
+
+	/// Stock before and after, under the cash that comes free.
+	measure 'Cash Freed Note' = FORMAT ( [Stock, Simple Rule], "\£#,0,K" ) & " down to " & FORMAT ( [Stock, New Rule], "\£#,0,K" )
+		displayFolder: Text\Simulator
+		lineageTag: 762a3d0f-b3ef-5e47-878d-a0401b84b2f0
+
+	/// Comparison under the best safety factor.
+	measure 'Cover Note' = "times the expected demand, simple rule " & FORMAT ( [Best Cover, Simple Rule], "0.0" )
+		displayFolder: Text\Simulator
+		lineageTag: dcffc77a-1cca-539b-adcf-8aa99a0903c2
+
+	/// Title of the cost curves.
+	measure 'Curve Title' = "The lowest cost falls from " & FORMAT ( [Cost, Simple Rule], "\£#,0,K" ) & " to " & FORMAT ( [Cost, New Rule], "\£#,0,K" )
+		displayFolder: Text\Simulator
+		lineageTag: ca3bfdb0-1c97-58fd-a0eb-a07fde4fcb2a
+
+	/// Title of the cost parts by rule.
+	measure 'Parts Title' =
+			VAR Less = CALCULATE ( [Keeping Stock], Rule[rule_key] = "recommended" ) < CALCULATE ( [Keeping Stock], Rule[rule_key] = "simple" )
+			VAR Fewer = CALCULATE ( [Lost Margin], Rule[rule_key] = "recommended" ) < CALCULATE ( [Lost Margin], Rule[rule_key] = "simple" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        Less && Fewer, "Less stock and fewer empty shelves",
+			        Less, "Less stock, slightly more empty shelves",
+			        Fewer, "Fewer empty shelves, slightly more stock",
+			        "The new rule does not help here"
+			    )
+		displayFolder: Text\Simulator
+		lineageTag: c95ce770-b839-5daa-9c4d-859746fd2108
+
+	/// Title of the table with other assumptions.
+	measure 'Cases Title' =
+			VAR Grid = CROSSJOIN ( ALL ( 'Margin Step'[Margin] ), ALL ( 'Holding Step'[Holding] ) )
+			VAR Total = COUNTROWS ( Grid )
+			VAR Won = COUNTROWS ( FILTER ( Grid, [Saving] > 0 ) ) + 0
+			RETURN
+			    "The new rule is cheaper in " & IF ( Won = Total, "all " & Total, Won & " of " & Total ) & " cases"
+		displayFolder: Text\Simulator
+		lineageTag: 1a3f7df7-2dd2-5346-8c83-d1f6a7f61151
+
+	/// True for the cell that the two sliders point to.
+	measure 'Is Your Case' =
+			VAR Margin = SELECTEDVALUE ( 'Gross Margin'[Value], 0.4 )
+			VAR Holding = SELECTEDVALUE ( 'Holding Cost'[Value], 0.25 )
+			RETURN
+			    ROUND ( SELECTEDVALUE ( 'Margin Step'[Margin] ) - Margin, 3 ) = 0 && ROUND ( SELECTEDVALUE ( 'Holding Step'[Holding] ) - Holding, 3 ) = 0
+		displayFolder: Text\Simulator
+		lineageTag: dedc2c84-e8ee-52f8-bb1d-39017623687e
+
+	/// White text on the dark cell.
+	measure 'Case Text Colour' = IF ( [Is Your Case], "#FFFFFF", "#1F2430" )
+		displayFolder: Text\Simulator
+		lineageTag: ff381ebc-fa67-5dd5-b27f-01fac62d531b
+
+	/// Darker blue for a larger saving, almost black for the case of the two sliders.
+	measure 'Case Colour' =
+			VAR Low = MINX ( CROSSJOIN ( ALL ( 'Margin Step'[Margin] ), ALL ( 'Holding Step'[Holding] ) ), [Saving] )
+			VAR High = MAXX ( CROSSJOIN ( ALL ( 'Margin Step'[Margin] ), ALL ( 'Holding Step'[Holding] ) ), [Saving] )
+			VAR Position = DIVIDE ( [Saving] - Low, High - Low )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        [Is Your Case], "#1F2430",
+			        [Saving] <= 0, "#FBE3D8",
+			        Position < 0.2, "#E3EFF5",
+			        Position < 0.4, "#CDE2ED",
+			        Position < 0.6, "#B4D3E4",
+			        Position < 0.8, "#98C2D8",
+			        "#7BB0CB"
+			    )
+		displayFolder: Text\Simulator
+		lineageTag: 8b309a75-7904-5f46-84b2-4d27d7e8bbed
+
+	/// Answer on the order list page.
+	measure 'Order Answer' =
+			"Fill up " & FORMAT ( [Products to Order], "#,0" ) & " products to " & FORMAT ( [Target Value], "\£#,0,,.00M" ) & " of stock. The simple rule asks for "
+			    & FORMAT ( [Target Value, Simple Rule], "\£#,0,,.00M" ) & "."
+		displayFolder: Text\Order list
+		lineageTag: fc3c412f-a42a-59cc-b994-ea9d673d8183
+
+	/// Second line on the order list page.
+	measure 'Order Detail' = "The simple rule looks back at the Christmas peak. Order until stock on hand plus stock on order reaches the level. Stock on hand is not in the file."
+		displayFolder: Text\Order list
+		lineageTag: b1e93cc5-5f32-56a3-a435-d9b0c278a65c
+
+	/// Context for the number of products.
+	measure 'Products Note' = "of " & FORMAT ( [Products], "#,0" ) & " products ever sold"
+		displayFolder: Text\Order list
+		lineageTag: 0abf7554-fd38-5fcd-ac7f-a7050958bc1c
+
+	/// Context for the target.
+	measure 'Target Note' = "at selling price"
+		displayFolder: Text\Order list
+		lineageTag: 0249760b-3d91-56f0-98ce-a0dd85899d04
+
+	/// Comparison for the target of the simple rule.
+	measure 'Simple Target Note' = FORMAT ( [Times as Much], "0.0" ) & " times as much"
+		displayFolder: Text\Order list
+		lineageTag: d2151e88-37ef-5ab3-8304-cacab9657acd
+
+	/// The same amount at purchase price.
+	measure 'Not Needed Note' = FORMAT ( [Stock Avoided] * ( 1 - [Selected Margin] ), "\£#,0,,.00M" ) & " at purchase price"
+		displayFolder: Text\Order list
+		lineageTag: bbb4348c-69fb-5242-bafe-0608bf95d63b
+
+	/// Title of the order list.
+	measure 'Order Table Title' =
+			VAR Top10 = SUMX ( TOPN ( 10, VALUES ( Product[Code] ), [Stock Avoided], DESC ), [Stock Avoided] )
+			RETURN
+			    "The first 10 products alone avoid " & FORMAT ( Top10, "\£#,0,K" ) & " of stock"
+		displayFolder: Text\Order list
+		lineageTag: 1efe0850-18b3-5522-8bf0-dc748c6d50f9
+
+	/// Average weekly units in the five weeks from 20 December 2010, without bulk orders.
+	measure 'Units after Christmas' =
+			CALCULATE (
+			    AVERAGEX ( VALUES ( 'Product Week'[week_start_date] ), CALCULATE ( SUM ( 'Product Week'[regular_units] ) ) ),
+			    REMOVEFILTERS ( 'Date' ),
+			    'Product Week'[week_start_date] >= DATE ( 2010, 12, 20 ),
+			    'Product Week'[week_start_date] <= DATE ( 2011, 1, 17 )
+			)
+		formatString: #,0
+		displayFolder: Text\Order list
+		lineageTag: dbf74192-498e-5ebc-b75b-6a14565d6816
+
+	/// Average weekly units in the twelve weeks up to 6 December 2010, without bulk orders.
+	measure 'Units before Christmas' =
+			CALCULATE (
+			    AVERAGEX ( VALUES ( 'Product Week'[week_start_date] ), CALCULATE ( SUM ( 'Product Week'[regular_units] ) ) ),
+			    REMOVEFILTERS ( 'Date' ),
+			    'Product Week'[week_start_date] >= DATE ( 2010, 9, 20 ),
+			    'Product Week'[week_start_date] <= DATE ( 2010, 12, 6 )
+			)
+		formatString: #,0
+		displayFolder: Text\Order list
+		lineageTag: 27081aff-be8f-5077-94ad-aced7325f00e
+
+	/// Title of the weekly units chart.
+	measure 'Season Title' =
+			VAR Fall = 1 - DIVIDE ( [Units after Christmas], [Units before Christmas] )
+			RETURN
+			    "After last Christmas, weekly units fell by " & FORMAT ( Fall, "0%" )
+		displayFolder: Text\Order list
+		lineageTag: d4c64dc3-94f0-5022-abb3-a8ca79e4a99a
+
+	/// Title of the chart by ABC class.
+	measure 'Class Title' =
+			VAR ClassA = CALCULATE ( [Stock Avoided], Product[ABC Class] = "A" )
+			RETURN
+			    "Class A holds " & FORMAT ( DIVIDE ( ClassA, CALCULATE ( [Stock Avoided], REMOVEFILTERS ( Product[ABC Class] ) ) ), "0%" ) & " of the difference"
+		displayFolder: Text\Order list
+		lineageTag: 84605208-f74d-5960-92aa-f6b5be4e3a6c
+
+	/// Answer on the customer page.
+	measure 'Customer Answer' = "Call " & [Customers to Call] & " key customers who went silent. " & FORMAT ( [Sales at Risk], "\£#,0" ) & " of yearly sales is at risk."
+		displayFolder: Text\Customers
+		lineageTag: 76ee68a2-ebea-5145-aeb0-5135f1041e2e
+
+	/// Second line on the customer page.
+	measure 'Customer Detail' = "On the list: key customers with at least two orders whose chance of still being active is below 90%, judged by their own rhythm and the season."
+		displayFolder: Text\Customers
+		lineageTag: c1f85166-baa8-5c48-a7e6-00af0426567e
+
+	/// Context for the length of the list.
+	measure 'Call Note' = "of " & FORMAT ( [Key Customers], "#,0" ) & " key customers, who bring " & FORMAT ( [Key Customer Share], "0%" ) & " of sales"
+		displayFolder: Text\Customers
+		lineageTag: 432f776f-caee-5b15-ab4a-96591472cb6a
+
+	/// Average sales per listed customer.
+	measure 'Listed Sales Note' = FORMAT ( DIVIDE ( [Sales of Listed Customers], [Customers to Call] ), "\£#,0" ) & " each"
+		displayFolder: Text\Customers
+		lineageTag: a1035b6b-8794-5bb9-a5b7-0379180890bb
+
+	/// How the sales at risk are computed.
+	measure 'Risk Note' = "chance of having left times yearly sales"
+		displayFolder: Text\Customers
+		lineageTag: 9b44c619-673b-52df-8606-d5f7e153e0d7
+
+	/// Comparison under the hit rate of the list.
+	measure 'Gone Note' = "other key customers " & FORMAT ( [Gone, Other Key Customers], "0%" ) & ", on " & COUNTROWS ( 'Call Backtest' ) & " past dates"
+		displayFolder: Text\Customers
+		lineageTag: 8b10a209-f1ed-519b-9244-979f5406058d
+
+	/// Title of the call list.
+	measure 'Call Table Title' = "The " & [Customers to Call] & " customers to call, most sales at risk first"
+		displayFolder: Text\Customers
+		lineageTag: e6e0bba8-ea9a-59a1-ba63-af3f36a9bed2
+
+	/// Title of the backtest chart.
+	measure 'Backtest Title' =
+			VAR Least = MINX ( 'Call Backtest', DIVIDE ( 'Call Backtest'[listed_gone_share], 'Call Backtest'[others_gone_share] ) )
+			RETURN
+			    "On every past date, listed customers left at least " & ROUNDDOWN ( Least, 0 ) & " times as often"
+		displayFolder: Text\Customers
+		lineageTag: 8ebbeed9-2e02-59da-93a3-3fb9763d2c0e
+
+	/// Title of the cohort table.
+	measure 'Cohort Title' =
+			VAR FullMonths = [Last Full Month]
+			VAR Average1 = CALCULATE ( DIVIDE ( COUNTROWS ( FILTER ( 'Customer Month', 'Customer Month'[n_orders] > 0 ) ), COUNTROWS ( 'Customer Month' ) ),
+			        'Customer Month'[Months since First Order] >= 1, 'Customer Month'[Months since First Order] <= 12, 'Customer Month'[First Order Quarter] <> "2009 Q4",
+			        'Customer Month'[month_start_date] <= FullMonths )
+			RETURN
+			    "In a normal month " & FORMAT ( Average1, "0%" ) & " of newer customers order again"
+		displayFolder: Text\Customers
+		lineageTag: 1659175e-fcf6-5875-bd69-4bb35faad1cc
+
+	/// Darker blue where more of the cohort orders.
+	measure 'Cohort Colour' =
+			VAR Share = [Ordered Again]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Share ), "#FFFFFF",
+			        Share < 0.12, "#EFF6F9",
+			        Share < 0.16, "#DCEBF2",
+			        Share < 0.20, "#C4DDE9",
+			        Share < 0.25, "#A5CADC",
+			        Share < 0.32, "#7FB2CB",
+			        "#5B9BBA"
+			    )
+		displayFolder: Text\Customers
+		lineageTag: 23596f7f-c732-5b5f-bbf5-aaf4e824471b
+
+	/// Usual gap (grey) and current silence (orange) on a scale of one year.
+	measure 'Silence Picture' =
+			VAR Scale = 96 / 365
+			VAR Gap = MIN ( [Usual Gap], 365 ) * Scale
+			VAR Silence = MIN ( [Silent Days], 365 ) * Scale
+			RETURN
+			    IF (
+			        [Silent Days] > 0,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='18' viewBox='0 0 96 18'>"
+			            & "<rect x='0' y='3' width='" & FORMAT ( MAX ( Gap, 1 ), "0.0" ) & "' height='5' rx='1' fill='%23A9AEB8'/>"
+			            & "<rect x='0' y='10' width='" & FORMAT ( MAX ( Silence, 1 ), "0.0" ) & "' height='5' rx='1' fill='%23E4570B'/></svg>"
+			    )
+		displayFolder: Text\Customers
+		lineageTag: 24ec95a1-02f1-5c3a-b1eb-185d13d4bda6
+		dataCategory: ImageUrl
+
+	/// Answer on the data quality page.
+	measure 'Data Answer' =
+			"Adding up the file overstates sales by " & FORMAT ( [Overcount], "0%" ) & ". This report uses " & FORMAT ( [Net Sales], "\£#,0,,.0M" ) & ", and "
+			    & IF ( [Tests Passed] = [Tests], "all " & [Tests], [Tests Passed] & " of " & [Tests] ) & " tests pass."
+		displayFolder: Text\Data quality
+		lineageTag: 706930a9-1d08-525c-8f68-47d0470dd3e1
+
+	/// Second line on the data quality page.
+	measure 'Data Detail' = "Rows exported twice, postage, undone orders and returns are taken out before anything is counted. Stock counts booked as sales get their own table."
+		displayFolder: Text\Data quality
+		lineageTag: 1105db51-8a0a-58c4-9001-0b6164ef3e0b
+
+	/// Title of the bridge from the file to net sales.
+	measure 'Bridge Title' =
+			VAR Off = - CALCULATE ( [Sales by Step], REMOVEFILTERS ( 'Sales Step' ), 'Sales Step'[step_sort] > 1, 'Sales Step'[step_sort] < 6 )
+			RETURN
+			    FORMAT ( Off, "\£#,0,,.0M" ) & " in the file is not product sales"
+		displayFolder: Text\Data quality
+		lineageTag: fee1d8d2-f3b7-5df4-9baa-a6ec96d813da
+
+	/// Start and end of the bridge.
+	measure 'Bridge Detail' =
+			VAR Raw = CALCULATE ( [Sales by Step], REMOVEFILTERS ( 'Sales Step' ), 'Sales Step'[step_sort] = 1 )
+			RETURN
+			    "What comes off the " & FORMAT ( Raw, "\£#,0,,.00M" ) & " in the file. " & FORMAT ( [Net Sales], "\£#,0,,.00M" ) & " of net product sales is left."
+		displayFolder: Text\Data quality
+		lineageTag: 74b875ec-4d88-57c7-875a-a70dc46fcda7
+
+	/// Title of the write-off chart.
+	measure 'Write-off Title' = FORMAT ( [Written Off without a Reason], "\£#,0,K" ) & " was written off without a reason"
+		displayFolder: Text\Data quality
+		lineageTag: dbbce09e-ba6d-5ee7-b9a4-e940143b1822
+
+	/// Orange for write-offs nobody explained.
+	measure 'Write-off Colour' = IF ( SELECTEDVALUE ( 'Stock Adjustment'[Reason] ) = "No reason given", "#E4570B", "#A9AEB8" )
+		displayFolder: Text\Data quality
+		lineageTag: 8d4ae8e7-c956-59d3-a1f2-9a70509a00cc
+
+	/// Title of the test chart.
+	measure 'Test Result Title' = IF ( [Tests Passed] = [Tests], "All " & [Tests] & " dbt tests passed on GitHub", ( [Tests] - [Tests Passed] ) & " of " & [Tests] & " dbt tests did not pass" )
+		displayFolder: Text\Data quality
+		lineageTag: 31474672-5480-5763-b2c4-23f2060faced
+
+	/// Title of the issue table.
+	measure 'Issue Title' = COUNTROWS ( 'Data Issue' ) & " known issues, each with a rule and a test that guards it"
+		displayFolder: Text\Data quality
+		lineageTag: 4538f318-4358-5244-8740-fcf473ea79eb
+
+	/// Answer on the product page.
+	measure 'Product Answer' =
+			VAR ProductName = SELECTEDVALUE ( Product[Product], "Several products" )
+			RETURN
+			    IF (
+			        ISBLANK ( [Order-up-to Level] ),
+			        ProductName & " sells too rarely for a stock rule. Order it when a customer asks.",
+			        ProductName & ": order up to " & FORMAT ( [Order-up-to Level], "#,0" ) & " units. The simple rule would ask for "
+			            & FORMAT ( [Order-up-to Level, Simple Rule], "#,0" ) & "."
+			    )
+		displayFolder: Text\Product
+		lineageTag: 37b0d184-0c49-5a14-8dba-f0cd7cb66e13
+
+	/// Second line on the product page.
+	measure 'Product Detail' =
+			IF (
+			    ISBLANK ( [Order-up-to Level] ),
+			    "No order-up-to level for Monday 12 December 2011.",
+			    "Sells " & FORMAT ( [Usual Weekly Units], "#,0" ) & " units in a normal week of the last 12. An order above " & FORMAT ( [Bulk Limit], "#,0" )
+			        & " units gets a delivery date."
+			)
+		displayFolder: Text\Product
+		lineageTag: 7ad6240e-665e-53bc-9bfb-81765854b96c
+
+	/// Context for the sales of the product.
+	measure 'Product Sales Note' = "ABC class " & SELECTEDVALUE ( Product[ABC Class], "mixed" ) & ", last 52 weeks"
+		displayFolder: Text\Product
+		lineageTag: 1910e68d-18e2-569c-b6ff-f9da7492690c
+
+	/// Context for the number of customers.
+	measure 'Product Customers Note' = "bought it in the last 52 weeks"
+		displayFolder: Text\Product
+		lineageTag: d8313980-c052-5e17-bf87-8f38670ff0c4
+
+	/// Comparison for the stock of the product.
+	measure 'Product Stock Note' =
+			IF (
+			    ISBLANK ( [Stock of the Product, Simple Rule] ),
+			    "not sold regularly in the replayed year",
+			    "simple rule " & FORMAT ( [Stock of the Product, Simple Rule], "\£#,0" ) & ", at selling price"
+			)
+		displayFolder: Text\Product
+		lineageTag: 97737b47-74f5-5256-abf4-56a877743c75
+
+	/// Context for the bulk share.
+	measure 'Product Bulk Note' = "of its sales since December 2009"
+		displayFolder: Text\Product
+		lineageTag: b557282b-a49e-5d51-96b9-0deb14a3167c
+
+	column _
+		dataType: string
+		isHidden
+		lineageTag: 8af615c0-409e-55b3-b3fc-a96698face10
+		summarizeBy: none
+		sourceColumn: [_]
+
+	partition _Measures = calculated
+		mode: import
+		source =
+				ROW ( "_", BLANK () )

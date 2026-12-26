@@ -1,0 +1,17 @@
+/// Rows of the table that repeats the comparison under other assumptions.
+table 'Holding Step'
+	lineageTag: 1cff3646-baac-5a22-a0f9-ec0ae7f439e9
+
+	column Holding
+		dataType: double
+		formatString: 0%
+		lineageTag: b055784b-3a47-5b1e-8251-f849c20f93dc
+		summarizeBy: none
+		sourceColumn: [Holding]
+
+		annotation SummarizationSetBy = User
+
+	partition 'Holding Step' = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS ( GENERATESERIES ( 15, 35, 5 ), "Holding", DIVIDE ( [Value], 100 ) )

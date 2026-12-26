@@ -1,0 +1,55 @@
+/// Stock and lost sales week by week, for the products that can be steered from the first week on. Grain: rule x week.
+table 'Policy Week'
+	lineageTag: 073e0661-c54b-5e9d-baa7-f36829cc77f3
+
+	/// Stock rule. Joins to dim_rule.
+	column rule_key
+		dataType: string
+		isHidden
+		lineageTag: e3940e11-73fc-539e-b5e4-9c372d6dc69d
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = User
+
+	/// Monday of the week. Joins to dim_date.
+	column week_start_date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 3020eb1a-d958-5665-9d29-10a7a7773d79
+		summarizeBy: none
+		sourceColumn: week_start_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Stock at selling price.
+	column stock_gbp
+		dataType: double
+		isHidden
+		lineageTag: 9aee297f-292a-51bc-a0ed-7c9e645954a9
+		summarizeBy: none
+		sourceColumn: stock_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Sales lost to empty shelves.
+	column lost_sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: 2e1b6d11-869e-5e60-9b56-f5aa59d57c70
+		summarizeBy: none
+		sourceColumn: lost_sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition 'Policy Week' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_policy_week"),
+				    Kept = Table.SelectColumns(Source, {"rule_key", "week_start_date", "stock_gbp", "lost_sales_gbp"})
+				in
+				    Kept

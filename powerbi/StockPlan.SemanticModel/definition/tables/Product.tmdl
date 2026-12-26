@@ -1,0 +1,96 @@
+/// One row per product code, also when it only appears in returns or stock counts.
+table Product
+	lineageTag: f2e0e68c-ff7e-51cd-8223-098194a4ab0c
+
+	/// Stock code in upper case.
+	column Code
+		dataType: string
+		isKey
+		lineageTag: c9760f1c-5a74-5808-9ea5-ec1910a97797
+		summarizeBy: none
+		sourceColumn: Code
+
+		annotation SummarizationSetBy = User
+
+	/// The name used on most invoice lines.
+	column Product
+		dataType: string
+		lineageTag: 75dba001-988e-5256-bbca-befea5288715
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	/// A: the best sellers that make 80% of sales over 52 weeks. B: the next 15%. C: the last 5%.
+	column 'ABC Class'
+		dataType: string
+		lineageTag: 0ac5f677-8157-5301-a688-17447aaea865
+		summarizeBy: none
+		sourceColumn: ABC Class
+
+		annotation SummarizationSetBy = User
+
+	/// Median selling price.
+	column 'Usual Price'
+		dataType: double
+		formatString: \£#,0.00
+		lineageTag: 99c107ca-fb9d-55a0-932a-ee141453bdae
+		summarizeBy: none
+		sourceColumn: Usual Price
+
+		annotation SummarizationSetBy = User
+
+	/// Day of the first sale. Empty when the product was never sold.
+	column 'First Sale'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: d286a096-e8ac-5283-a4e7-eea755a44ff5
+		summarizeBy: none
+		sourceColumn: First Sale
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Day of the last sale.
+	column 'Last Sale'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: be5d5024-6d98-565e-b0b3-059c228d4b7a
+		summarizeBy: none
+		sourceColumn: Last Sale
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Sales over the last 52 weeks.
+	column sales_last_52w_gbp
+		dataType: double
+		isHidden
+		lineageTag: ac9023b8-8f2a-5f29-969b-02e22353902b
+		summarizeBy: none
+		sourceColumn: sales_last_52w_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Known customers who bought it over the last 52 weeks.
+	column n_customers_last_52w
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6b22f1b8-2170-5008-9f6a-9da7c83b35b2
+		summarizeBy: none
+		sourceColumn: n_customers_last_52w
+
+		annotation SummarizationSetBy = User
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_product"),
+				    Kept = Table.SelectColumns(Source, {"product_key", "product_name", "abc_class", "median_price_gbp", "first_sale_date", "last_sale_date", "sales_last_52w_gbp", "n_customers_last_52w"}),
+				    Renamed = Table.RenameColumns(Kept, {{"product_key", "Code"}, {"product_name", "Product"}, {"abc_class", "ABC Class"}, {"median_price_gbp", "Usual Price"}, {"first_sale_date", "First Sale"}, {"last_sale_date", "Last Sale"}})
+				in
+				    Renamed

@@ -1,0 +1,52 @@
+/// The replayed year per product. Grain: product x rule, for the simple and the recommended rule.
+table 'Product Policy'
+	lineageTag: 73cc83d0-0393-5269-8557-5ce6f03a1456
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		lineageTag: 15558348-2644-5110-a322-b7c352f1ae08
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Stock rule. Joins to dim_rule.
+	column rule_key
+		dataType: string
+		isHidden
+		lineageTag: 1c26b843-7ac0-5f65-ae44-17b5876b007d
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = User
+
+	/// Average stock at selling price.
+	column average_stock_gbp
+		dataType: double
+		isHidden
+		lineageTag: 70eb12b6-0b47-5348-b625-5fd2c7d8f006
+		summarizeBy: none
+		sourceColumn: average_stock_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Sales lost to empty shelves per year.
+	column lost_sales_gbp_per_year
+		dataType: double
+		isHidden
+		lineageTag: 90a9efef-483b-50ec-b789-6d3b6f60a679
+		summarizeBy: none
+		sourceColumn: lost_sales_gbp_per_year
+
+		annotation SummarizationSetBy = User
+
+	partition 'Product Policy' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_product_policy"),
+				    Kept = Table.SelectColumns(Source, {"product_key", "rule_key", "average_stock_gbp", "lost_sales_gbp_per_year"})
+				in
+				    Kept

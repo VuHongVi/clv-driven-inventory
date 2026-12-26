@@ -322,7 +322,7 @@ models:
         data_type: varchar
         description: >
           Whether the idea changes the rule or only refines the safety stock per class, customer
-          or product.
+          or product. Total: both rule changes together.
         data_tests: [not_null]
       - name: lever_sort
         data_type: integer

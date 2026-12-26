@@ -1,0 +1,76 @@
+/// Stock counts and write-offs that were booked as invoices without a price. Grain: booking.
+table 'Stock Adjustment'
+	lineageTag: af1b380b-f0e3-54f5-8377-04204dec1378
+
+	/// Day. Joins to dim_date.
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 742e76cb-b10a-5153-b2ca-5dcf99ae2e74
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		lineageTag: ce3e5841-5cb4-5280-9b2b-32eb3aecb8bb
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Units added (+) or written off (-).
+	column units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 74e95b94-224a-5d36-a45d-df85918882e8
+		summarizeBy: none
+		sourceColumn: units
+
+		annotation SummarizationSetBy = User
+
+	/// Units times the median selling price. Empty for products that were never sold.
+	column value_at_selling_price_gbp
+		dataType: double
+		isHidden
+		lineageTag: 35b77286-e6b2-5ffa-9077-a92ad0b705c9
+		summarizeBy: none
+		sourceColumn: value_at_selling_price_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Reason, read from the note that staff typed.
+	column Reason
+		dataType: string
+		lineageTag: e0f7058f-396f-5147-b258-1817c0cc7244
+		summarizeBy: none
+		sourceColumn: Reason
+
+		annotation SummarizationSetBy = User
+
+	/// True when the note says that the goods are damaged or missing.
+	column is_confirmed_loss
+		dataType: boolean
+		isHidden
+		lineageTag: 68de2b5f-cc4a-5893-b606-7ae23b1ee81e
+		summarizeBy: none
+		sourceColumn: is_confirmed_loss
+
+		annotation SummarizationSetBy = User
+
+	partition 'Stock Adjustment' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_stock_adjustment"),
+				    Kept = Table.SelectColumns(Source, {"date_day", "product_key", "units", "value_at_selling_price_gbp", "reason", "is_confirmed_loss"}),
+				    Renamed = Table.RenameColumns(Kept, {{"reason", "Reason"}})
+				in
+				    Renamed

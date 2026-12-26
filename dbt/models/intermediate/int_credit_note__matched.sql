@@ -21,8 +21,29 @@ credit as (
 
 sale as (
 
-    select * from line
+    -- Two identical lines on one invoice would tie in the joins below. The first one wins, so that
+    -- every computer picks the same line.
+    select
+        customer_id,
+        product_code,
+        quantity,
+        invoiced_at,
+        min(line_id) as line_id
+    from line
     where not is_credit_note and quantity > 0 and unit_price > 0
+    group by all
+
+),
+
+sale_moment as (
+
+    select
+        customer_id,
+        product_code,
+        invoiced_at,
+        min(line_id) as line_id
+    from sale
+    group by all
 
 ),
 
@@ -45,13 +66,13 @@ any_quantity as (
 
     select
         credit.line_id as credit_line_id,
-        sale.line_id as sale_line_id,
-        sale.invoiced_at as sold_at
+        sale_moment.line_id as sale_line_id,
+        sale_moment.invoiced_at as sold_at
     from credit
-    asof inner join sale
-        on credit.customer_id = sale.customer_id
-        and credit.product_code = sale.product_code
-        and credit.invoiced_at >= sale.invoiced_at
+    asof inner join sale_moment
+        on credit.customer_id = sale_moment.customer_id
+        and credit.product_code = sale_moment.product_code
+        and credit.invoiced_at >= sale_moment.invoiced_at
 
 ),
 

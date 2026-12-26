@@ -1,0 +1,43 @@
+/// Stock plan of an online gift wholesaler: how much to hold, what to order, whom to call.
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "LoadTable", "Date", "Product", "Customer", "Country", "Rule", "Lead Time", "Sales", "Returns", "Stock Adjustment", "Product Week", "Customer Month", "Customer State", "Policy Replay", "Policy Week", "Product Policy", "Stock Target", "Lever", "Call Backtest", "Sales Step", "Data Issue", "dbt Test"]
+
+ref table Date
+ref table Product
+ref table Customer
+ref table Country
+ref table Rule
+ref table 'Lead Time'
+ref table Sales
+ref table Returns
+ref table 'Stock Adjustment'
+ref table 'Product Week'
+ref table 'Customer Month'
+ref table 'Customer State'
+ref table 'Policy Replay'
+ref table 'Policy Week'
+ref table 'Product Policy'
+ref table 'Stock Target'
+ref table Lever
+ref table 'Call Backtest'
+ref table 'Sales Step'
+ref table 'Data Issue'
+ref table 'dbt Test'
+ref table Cover
+ref table 'Gross Margin'
+ref table 'Holding Cost'
+ref table 'Margin Step'
+ref table 'Holding Step'
+ref table _Measures
+
+ref cultureInfo en-US

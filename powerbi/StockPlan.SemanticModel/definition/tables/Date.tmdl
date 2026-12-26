@@ -1,0 +1,90 @@
+/// One row per day of the months in the data.
+table Date
+	lineageTag: 32ea3250-56dd-5007-b70b-6af7a260bd95
+	dataCategory: Time
+
+	/// Calendar day.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		lineageTag: 56fdf56e-6582-5517-82fa-88810e8d0465
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Monday of the week.
+	column Week
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: b05ae88f-b133-5a13-ad8e-d7ce24ca6f56
+		summarizeBy: none
+		sourceColumn: Week
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// First day of the month.
+	column Month
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 900ab328-1d77-54fb-86b2-7a0ab06de7c5
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// For example 'Nov 2011'.
+	column 'Month Label'
+		dataType: string
+		lineageTag: b4356548-75a2-51fe-8107-d75685199d53
+		summarizeBy: none
+		sourceColumn: Month Label
+		sortByColumn: Month
+
+		annotation SummarizationSetBy = User
+
+	/// For example '2011 Q4'.
+	column 'Quarter Label'
+		dataType: string
+		lineageTag: 641f4656-113f-5d50-ab93-c5be085ddb89
+		summarizeBy: none
+		sourceColumn: Quarter Label
+
+		annotation SummarizationSetBy = User
+
+	/// Year.
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 581e1dcc-3c58-57e6-b136-34dd109d91ce
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	/// True for the last calendar week, in which the data ends on a Friday.
+	column is_after_last_complete_week
+		dataType: boolean
+		isHidden
+		lineageTag: 98e098e4-d6b7-5a0d-a5c6-ddc79b3c1e2a
+		summarizeBy: none
+		sourceColumn: is_after_last_complete_week
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_date"),
+				    Kept = Table.SelectColumns(Source, {"date_day", "week_start_date", "month_start_date", "month_label", "quarter_label", "calendar_year", "is_after_last_complete_week"}),
+				    Renamed = Table.RenameColumns(Kept, {{"date_day", "Date"}, {"week_start_date", "Week"}, {"month_start_date", "Month"}, {"month_label", "Month Label"}, {"quarter_label", "Quarter Label"}, {"calendar_year", "Year"}})
+				in
+				    Renamed

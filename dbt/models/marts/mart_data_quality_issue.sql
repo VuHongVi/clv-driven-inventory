@@ -43,7 +43,7 @@ select 1 as issue_sort, 'The second sheet repeats nine days of the first' as iss
     'Removed. Every removed row exists in the first sheet' as treatment,
     'assert_repeated_export_is_identical' as guarded_by
 union all
-select 2, 'Orders cancelled within 24 hours, two of them for more than 70,000 units',
+select 2, 'Orders cancelled within 24 hours, two for more than 70,000 units',
     (select count(*) from line where line_type = 'undone_order'), 'rows',
     'Order and credit note both removed from sales and returns', 'assert_undone_orders_cancel_out'
 union all
@@ -57,7 +57,7 @@ select 4, 'Write-offs without a reason',
 union all
 select 5, 'Postage, fees and corrections mixed with products',
     (select count(*) from line where line_type = 'service_or_fee'), 'rows',
-    'Separated through a list of known codes. A new code stops the build', 'assert_every_service_code_is_known'
+    'Separated through a list of known codes. New codes stop the build', 'assert_every_service_code_is_known'
 union all
 select 6, 'Sales without a customer number',
     (select count(*) from line where line_type = 'product_sale' and customer_id is null), 'rows',
@@ -72,4 +72,4 @@ select 8, 'Products with more than one name', (select n_products from several_na
 union all
 select 9, 'Bulk orders larger than eight weeks of normal sales',
     (select count(*) from {{ ref('int_sale_line__bulk') }} where is_bulk_order), 'rows',
-    'Flagged and kept apart from regular demand', 'unit test flags_bulk_orders_without_looking_ahead'
+    'Flagged and kept apart from regular demand', 'flags_bulk_orders_without_looking_ahead'

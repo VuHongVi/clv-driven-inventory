@@ -1,0 +1,79 @@
+/// Every dbt test with its result in the last run on GitHub Actions. Grain: test.
+table 'dbt Test'
+	lineageTag: c776a8b6-5fb6-5ee2-be00-d9d5f084c6da
+
+	/// Business rule, unit test, or a check on one column or one table.
+	column Kind
+		dataType: string
+		lineageTag: 5051413f-d560-5308-8fd4-7197b9dbe848
+		summarizeBy: none
+		sourceColumn: Kind
+
+		annotation SummarizationSetBy = User
+
+	/// Name of the dbt test.
+	column Check
+		dataType: string
+		lineageTag: dc918874-f968-574e-9c53-fcf7182611db
+		summarizeBy: none
+		sourceColumn: Check
+
+		annotation SummarizationSetBy = User
+
+	/// Table under test.
+	column 'Tested Table'
+		dataType: string
+		lineageTag: a3dc14d4-6b34-589c-b6e6-546674cf2321
+		summarizeBy: none
+		sourceColumn: Tested Table
+
+		annotation SummarizationSetBy = User
+
+	/// Column under test, empty for table tests.
+	column 'Tested Column'
+		dataType: string
+		lineageTag: c9b32861-418c-522f-aace-a2f08173bcaf
+		summarizeBy: none
+		sourceColumn: Tested Column
+
+		annotation SummarizationSetBy = User
+
+	/// pass, warn, fail or error, as reported by dbt.
+	column Result
+		dataType: string
+		lineageTag: 5c5baee8-7247-5d6c-bfb9-dcd5fc0229e7
+		summarizeBy: none
+		sourceColumn: Result
+
+		annotation SummarizationSetBy = User
+
+	/// Rows that broke the rule.
+	column n_failures
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b997ecd9-dbce-5fad-98d8-fd5359f927b1
+		summarizeBy: none
+		sourceColumn: n_failures
+
+		annotation SummarizationSetBy = User
+
+	/// Run time of the test.
+	column seconds
+		dataType: double
+		isHidden
+		lineageTag: 4579dc78-7477-5c91-884a-858aefe510e7
+		summarizeBy: none
+		sourceColumn: seconds
+
+		annotation SummarizationSetBy = User
+
+	partition 'dbt Test' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dbt_test_result"),
+				    Kept = Table.SelectColumns(Source, {"test_kind", "check_name", "model_name", "column_name", "status", "n_failures", "seconds"}),
+				    Renamed = Table.RenameColumns(Kept, {{"test_kind", "Kind"}, {"check_name", "Check"}, {"model_name", "Tested Table"}, {"column_name", "Tested Column"}, {"status", "Result"}})
+				in
+				    Renamed

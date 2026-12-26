@@ -1,0 +1,54 @@
+/// The three stock rules that are compared.
+table Rule
+	lineageTag: 14df2eb7-6d71-559f-9121-aacdbf5137d5
+
+	/// Key.
+	column rule_key
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 68939e95-6add-5721-a4de-5008dbfa148c
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = User
+
+	/// Name for reports.
+	column Rule
+		dataType: string
+		lineageTag: 9c6c85b4-5ead-5ddb-8812-65f106875edb
+		summarizeBy: none
+		sourceColumn: Rule
+		sortByColumn: rule_sort
+
+		annotation SummarizationSetBy = User
+
+	/// From simple to recommended.
+	column rule_sort
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 047cd0a0-4333-59b3-803e-ad405eca082a
+		summarizeBy: none
+		sourceColumn: rule_sort
+
+		annotation SummarizationSetBy = User
+
+	/// One-sentence explanation.
+	column 'What It Does'
+		dataType: string
+		lineageTag: dbf5b0d4-d6ad-51fb-9d05-7334de9f291c
+		summarizeBy: none
+		sourceColumn: What It Does
+
+		annotation SummarizationSetBy = User
+
+	partition Rule = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("dim_rule"),
+				    Kept = Table.SelectColumns(Source, {"rule_key", "rule_name", "rule_sort", "what_it_does"}),
+				    Renamed = Table.RenameColumns(Kept, {{"rule_name", "Rule"}, {"what_it_does", "What It Does"}})
+				in
+				    Renamed

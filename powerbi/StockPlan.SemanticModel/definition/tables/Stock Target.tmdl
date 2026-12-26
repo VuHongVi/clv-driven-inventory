@@ -1,0 +1,106 @@
+/// What each rule would order up to on Monday 12 December 2011, the first Monday after the data ends. Grain: product.
+table 'Stock Target'
+	lineageTag: 78807baf-bc8d-52d6-bff5-f5c4e1cf1b68
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: b1ec1bbc-dd1c-5200-866c-847ab15787d1
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Average selling price.
+	column average_price_gbp
+		dataType: double
+		isHidden
+		lineageTag: da6946b6-3738-514f-b5dd-f35c9bab0338
+		summarizeBy: none
+		sourceColumn: average_price_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Regular units per week over the last 12 weeks.
+	column weekly_units_recent
+		dataType: double
+		isHidden
+		lineageTag: 8559925b-b97a-509c-85f5-ad0e20b72be5
+		summarizeBy: none
+		sourceColumn: weekly_units_recent
+
+		annotation SummarizationSetBy = User
+
+	/// Regular units expected in the five weeks from that Monday on.
+	column expected_units
+		dataType: double
+		isHidden
+		lineageTag: a1b9b863-1625-53b0-9446-c484ebf961db
+		summarizeBy: none
+		sourceColumn: expected_units
+
+		annotation SummarizationSetBy = User
+
+	/// Stock on hand plus on order under the recommended rule.
+	column target_units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b7d32c56-02ae-5e13-a870-b1da73ffde76
+		summarizeBy: none
+		sourceColumn: target_units
+
+		annotation SummarizationSetBy = User
+
+	/// The same under the simple rule.
+	column simple_target_units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 112d6a60-249e-57d8-b776-4c5dd0c8e47d
+		summarizeBy: none
+		sourceColumn: simple_target_units
+
+		annotation SummarizationSetBy = User
+
+	/// An order larger than this gets a delivery date instead of shelf stock.
+	column bulk_limit_units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6a8a82b1-d152-5bbb-a233-99975d42ab2d
+		summarizeBy: none
+		sourceColumn: bulk_limit_units
+
+		annotation SummarizationSetBy = User
+
+	/// Recommended target at selling price.
+	column target_gbp
+		dataType: double
+		isHidden
+		lineageTag: 70488560-6526-54af-a5f0-80e6f7f21ff1
+		summarizeBy: none
+		sourceColumn: target_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Simple target at selling price.
+	column simple_target_gbp
+		dataType: double
+		isHidden
+		lineageTag: 6f43d8ee-cc43-542f-8c00-ff2e6d3abd62
+		summarizeBy: none
+		sourceColumn: simple_target_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition 'Stock Target' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_stock_target"),
+				    Kept = Table.SelectColumns(Source, {"product_key", "average_price_gbp", "weekly_units_recent", "expected_units", "target_units", "simple_target_units", "bulk_limit_units", "target_gbp", "simple_target_gbp"})
+				in
+				    Kept

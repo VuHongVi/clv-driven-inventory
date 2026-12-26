@@ -1,0 +1,114 @@
+/// Every customer on the day after the data ends. Grain: customer.
+table 'Customer State'
+	lineageTag: dcd27afe-51f5-5707-b6d1-80eeba845585
+
+	/// Customer. Joins to dim_customer.
+	column customer_key
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: e32112a7-fcbc-51dc-815b-a06737527a79
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	/// Days with an order.
+	column n_orders
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 3420027c-f134-5be9-8395-e4512e0299bb
+		summarizeBy: none
+		sourceColumn: n_orders
+
+		annotation SummarizationSetBy = User
+
+	/// Product sales over the last 52 weeks.
+	column sales_last_52w_gbp
+		dataType: double
+		isHidden
+		lineageTag: e2305b1b-839a-5eab-8052-2a9b89478407
+		summarizeBy: none
+		sourceColumn: sales_last_52w_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Average days between orders. Empty after a single order.
+	column usual_gap_days
+		dataType: double
+		isHidden
+		lineageTag: feda2dfe-8c54-5f40-9f67-b8d2d8992d97
+		summarizeBy: none
+		sourceColumn: usual_gap_days
+
+		annotation SummarizationSetBy = User
+
+	/// Days since the latest order.
+	column silent_days
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 85931091-2c06-5302-9d57-c13100b8b9a3
+		summarizeBy: none
+		sourceColumn: silent_days
+
+		annotation SummarizationSetBy = User
+
+	/// Chance that the customer has not left for good.
+	column p_active
+		dataType: double
+		isHidden
+		lineageTag: 0082218f-d7a1-562e-95de-edceab5604f7
+		summarizeBy: none
+		sourceColumn: p_active
+
+		annotation SummarizationSetBy = User
+
+	/// Top 20% by sales over the last 52 weeks.
+	column 'Key Customer'
+		dataType: boolean
+		lineageTag: 3e6f94d3-9fc7-512e-8b6e-4e9791211df6
+		summarizeBy: none
+		sourceColumn: Key Customer
+
+		annotation SummarizationSetBy = User
+
+	/// Key customer with at least two orders and a chance below 90% of still being active.
+	column 'On the Call List'
+		dataType: boolean
+		lineageTag: 0325f5e1-9ae8-5db9-8155-536560bec576
+		summarizeBy: none
+		sourceColumn: On the Call List
+
+		annotation SummarizationSetBy = User
+
+	/// 1 is the customer to call first. Empty when not on the list.
+	column 'Call Rank'
+		dataType: int64
+		formatString: 0
+		lineageTag: 35701ad1-4264-58fc-8881-536529934b0c
+		summarizeBy: none
+		sourceColumn: Call Rank
+
+		annotation SummarizationSetBy = User
+
+	/// Chance of having left times sales over the last 52 weeks. 0 for customers who are not key.
+	column sales_at_risk_gbp
+		dataType: double
+		isHidden
+		lineageTag: 869ad864-1b20-504e-a7cf-9cc8639b02ad
+		summarizeBy: none
+		sourceColumn: sales_at_risk_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition 'Customer State' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_customer_state"),
+				    Kept = Table.SelectColumns(Source, {"customer_key", "n_orders", "sales_last_52w_gbp", "usual_gap_days", "silent_days", "p_active", "is_key_customer", "is_on_call_list", "call_rank", "sales_at_risk_gbp"}),
+				    Renamed = Table.RenameColumns(Kept, {{"is_key_customer", "Key Customer"}, {"is_on_call_list", "On the Call List"}, {"call_rank", "Call Rank"}})
+				in
+				    Renamed

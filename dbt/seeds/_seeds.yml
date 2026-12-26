@@ -56,7 +56,9 @@ seeds:
         description: Name for reports.
         data_tests: [not_null, unique]
       - name: lever_group
-        description: Whether the idea changes the rule or only refines the safety stock per class, customer or product.
+        description: >
+          Whether the idea changes the rule or only refines the safety stock per class, customer or product. Total:
+          both rule changes together.
         data_tests: [not_null]
       - name: lever_sort
         description: Order in reports.

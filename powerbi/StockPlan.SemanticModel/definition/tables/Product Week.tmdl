@@ -1,0 +1,57 @@
+/// Weekly demand. Grain: product x complete week from the first sale on, including weeks without a sale.
+table 'Product Week'
+	lineageTag: 719dd818-74be-5028-9f8b-6381b67cee08
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		lineageTag: a54fe006-a0d8-5cf2-bc22-eb276be036cd
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Monday of the week. Joins to dim_date.
+	column week_start_date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 007e50ab-5007-5c99-a8b6-f6828e1ee595
+		summarizeBy: none
+		sourceColumn: week_start_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Units without bulk orders. The demand that a shelf has to serve.
+	column regular_units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: eba41090-642d-5e57-af12-5d41ff76e3db
+		summarizeBy: none
+		sourceColumn: regular_units
+
+		annotation SummarizationSetBy = User
+
+	/// Units in bulk orders.
+	column bulk_units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6082b14d-5080-5c89-b2dc-eeabc5a30362
+		summarizeBy: none
+		sourceColumn: bulk_units
+
+		annotation SummarizationSetBy = User
+
+	partition 'Product Week' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_product_week"),
+				    Kept = Table.SelectColumns(Source, {"product_key", "week_start_date", "regular_units", "bulk_units"})
+				in
+				    Kept

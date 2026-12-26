@@ -63,7 +63,7 @@ def signed(value: float) -> str:
 
 
 def levers() -> None:
-    table = query("select * from marts.mart_lever_saving order by lever_sort")
+    table = query("select * from marts.mart_lever_saving where lever_group <> 'Total' order by lever_sort")
     figure, axis = canvas(
         "The money is in bulk orders, season and lead time, not in customer value",
         "Saving per year in thousand pounds against the rule without the idea. Lines: 95% interval",
@@ -110,7 +110,7 @@ def stock_path() -> None:
     )
     for key, color, name, shift in (
         ("simple", MUTED, "Simple rule", 0.09),
-        ("recommended", BLUE, "Recommended rule", -0.26),
+        ("recommended", BLUE, "New rule", -0.26),
     ):
         axis.plot(wide.index, wide[key], color=color, lw=2.4, solid_capstyle="round")
         axis.text(wide.index[21], wide[key].iloc[21] + shift, name, color=INK, fontweight="bold")
@@ -156,7 +156,7 @@ def cost_curve(metrics: dict) -> None:
         f"The new rule is cheaper at every stock level, by {saving:.0%} at its best",
         "Cost per year in thousand pounds: holding stock plus margin on lost sales, by size of the target",
     )
-    for key, color, name in (("simple", MUTED, "Simple rule"), ("recommended", BLUE, "Recommended rule")):
+    for key, color, name in (("simple", MUTED, "Simple rule"), ("recommended", BLUE, "New rule")):
         line = wide[key]
         best = line.idxmin()
         axis.plot(line.index, line, color=color, lw=2.4, solid_capstyle="round")

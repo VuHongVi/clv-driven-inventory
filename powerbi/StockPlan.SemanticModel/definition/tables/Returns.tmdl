@@ -1,0 +1,77 @@
+/// Returns. Grain: credit note line for a product, without undone orders. Units and value are positive.
+table Returns
+	lineageTag: 07201a2e-7b8e-51f3-91f8-9679e888058b
+
+	/// Day. Joins to dim_date.
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: fe0fc193-1450-57a7-8865-5ea876c6b9f6
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		lineageTag: c0d7a8ca-71d4-5d72-b8fa-5eeb00d20763
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Customer, 'unknown' when not recorded. Joins to dim_customer.
+	column customer_key
+		dataType: string
+		isHidden
+		lineageTag: 6c70aa8e-906e-53e5-8ea3-1a118d36794c
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	/// Units returned.
+	column units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: ceb18585-70ca-5499-bbcc-f9a3810a6d4b
+		summarizeBy: none
+		sourceColumn: units
+
+		annotation SummarizationSetBy = User
+
+	/// Value credited.
+	column returned_gbp
+		dataType: double
+		isHidden
+		lineageTag: 8495fc38-a9ba-50c3-984b-36e3c3ea9006
+		summarizeBy: none
+		sourceColumn: returned_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Days between sale and credit note. Empty when no sale was found.
+	column days_after_sale
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 000ca488-6c50-57da-9323-926de2d7754c
+		summarizeBy: none
+		sourceColumn: days_after_sale
+
+		annotation SummarizationSetBy = User
+
+	partition Returns = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_return_line"),
+				    Kept = Table.SelectColumns(Source, {"date_day", "product_key", "customer_key", "units", "returned_gbp", "days_after_sale"})
+				in
+				    Kept

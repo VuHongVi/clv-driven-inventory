@@ -1,0 +1,98 @@
+/// Customer life cycle. Grain: customer x month from the first order on, including months without an order.
+table 'Customer Month'
+	lineageTag: e5b242bd-8ee5-592c-97c8-e018c4d2cc81
+
+	/// Customer. Joins to dim_customer.
+	column customer_key
+		dataType: string
+		isHidden
+		lineageTag: aee56fe5-d601-5e87-8f20-e9e74cd39ef8
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	/// First day of the month.
+	column month_start_date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: a7c77e8c-e487-5ea9-a4a0-e7ca37a8940b
+		summarizeBy: none
+		sourceColumn: month_start_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Month of the first order.
+	column cohort_month
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 94cc17ca-226d-52fc-924f-bbf66c090d85
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// 0 in the first month.
+	column 'Months since First Order'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3f239f9a-50a5-526d-b667-67dd4aa75d1d
+		summarizeBy: none
+		sourceColumn: Months since First Order
+
+		annotation SummarizationSetBy = User
+
+	/// Days with an order in the month.
+	column n_orders
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 1d4b76ef-732a-59a4-93e0-83e1a84c1843
+		summarizeBy: none
+		sourceColumn: n_orders
+
+		annotation SummarizationSetBy = User
+
+	/// Product sales in the month.
+	column sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: fcb13bca-0df0-5442-90fb-342e8ba6039f
+		summarizeBy: none
+		sourceColumn: sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// New, Returning, Quiet (up to 3 months without an order), Away (longer) or Won back (ordered again after being away).
+	column Status
+		dataType: string
+		lineageTag: 18069be0-9b76-5210-8703-cdb43892826a
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = User
+
+	/// Quarter of the first order. The file starts in December 2009, so 2009 Q4 holds customers who were there before.
+	column 'First Order Quarter' =
+			YEAR ( 'Customer Month'[cohort_month] ) & " Q" & ROUNDUP ( MONTH ( 'Customer Month'[cohort_month] ) / 3, 0 )
+		dataType: string
+		lineageTag: 09e8c790-8827-5a22-b3dc-de75ca713613
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	partition 'Customer Month' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_customer_month"),
+				    Kept = Table.SelectColumns(Source, {"customer_key", "month_start_date", "cohort_month", "months_since_first_order", "n_orders", "sales_gbp", "customer_status"}),
+				    Renamed = Table.RenameColumns(Kept, {{"months_since_first_order", "Months since First Order"}, {"customer_status", "Status"}})
+				in
+				    Renamed

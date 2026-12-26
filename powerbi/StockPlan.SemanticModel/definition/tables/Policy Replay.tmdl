@@ -1,0 +1,94 @@
+/// Stock and lost sales of a replayed half-year. Grain: rule x lead time x half-year x cover.
+table 'Policy Replay'
+	lineageTag: 45ba991a-1c55-5bfb-b772-d9c6d027cf75
+
+	/// Stock rule. Joins to dim_rule.
+	column rule_key
+		dataType: string
+		isHidden
+		lineageTag: 9b606108-aa41-54e2-a485-6033ca92b8de
+		summarizeBy: none
+		sourceColumn: rule_key
+
+		annotation SummarizationSetBy = User
+
+	/// Joins to dim_lead_time.
+	column lead_time_weeks
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: ff5bbbb8-cd1c-50c1-96fc-c99ecc0a0ad2
+		summarizeBy: none
+		sourceColumn: lead_time_weeks
+
+		annotation SummarizationSetBy = User
+
+	/// first: 13 Dec 2010 to 12 June 2011. second: 13 June to 4 Dec 2011.
+	column half_year
+		dataType: string
+		isHidden
+		lineageTag: 3e7c092e-56b0-541c-94dd-ed9efd903eef
+		summarizeBy: none
+		sourceColumn: half_year
+
+		annotation SummarizationSetBy = User
+
+	/// Target stock as a multiple of the demand expected until the next delivery can arrive.
+	column cover
+		dataType: double
+		isHidden
+		lineageTag: 82dabf96-6f4a-542f-85d8-6e0d23212064
+		summarizeBy: none
+		sourceColumn: cover
+
+		annotation SummarizationSetBy = User
+
+	/// Weeks in the half-year.
+	column n_weeks
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6a322474-8494-5c55-93ac-1f1ec977fc98
+		summarizeBy: none
+		sourceColumn: n_weeks
+
+		annotation SummarizationSetBy = User
+
+	/// Average stock at selling price.
+	column average_stock_gbp
+		dataType: double
+		isHidden
+		lineageTag: c19bf2a6-3ace-5a9c-96ad-457419906acf
+		summarizeBy: none
+		sourceColumn: average_stock_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Sales lost to empty shelves.
+	column lost_sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: 25e26d8f-e9b0-5c61-8f6e-f96b1f2c7e41
+		summarizeBy: none
+		sourceColumn: lost_sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Sales that customers wanted.
+	column wanted_sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: 751bda8b-20ab-5d2c-970c-8b352ba7ccd4
+		summarizeBy: none
+		sourceColumn: wanted_sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition 'Policy Replay' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_policy_replay"),
+				    Kept = Table.SelectColumns(Source, {"rule_key", "lead_time_weeks", "half_year", "cover", "n_weeks", "average_stock_gbp", "lost_sales_gbp", "wanted_sales_gbp"})
+				in
+				    Kept

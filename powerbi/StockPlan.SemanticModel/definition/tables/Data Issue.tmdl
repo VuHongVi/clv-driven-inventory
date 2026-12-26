@@ -1,0 +1,71 @@
+/// Every defect found in the workbook, how often it occurs, what was done, and which test guards it.
+table 'Data Issue'
+	lineageTag: 6ed9f0a5-8f5c-5683-926d-3fee8754caf2
+
+	/// The defect in plain words.
+	column Issue
+		dataType: string
+		lineageTag: 3561c65c-1879-531c-bd1d-b3bfb324f926
+		summarizeBy: none
+		sourceColumn: Issue
+		sortByColumn: issue_sort
+
+		annotation SummarizationSetBy = User
+
+	/// Order.
+	column issue_sort
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 6745bde9-e22d-556d-aced-6cf324a1dde4
+		summarizeBy: none
+		sourceColumn: issue_sort
+
+		annotation SummarizationSetBy = User
+
+	/// How many rows or products.
+	column n_affected
+		dataType: double
+		isHidden
+		lineageTag: 246b167d-40ac-5ab7-b478-63ebce6898cf
+		summarizeBy: none
+		sourceColumn: n_affected
+
+		annotation SummarizationSetBy = User
+
+	/// What n_affected counts.
+	column Unit
+		dataType: string
+		lineageTag: 8163b492-1eb7-59f1-9903-19dd17efc868
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = User
+
+	/// What was done.
+	column Treatment
+		dataType: string
+		lineageTag: 0b1601eb-dc17-59aa-810b-c106173d27c1
+		summarizeBy: none
+		sourceColumn: Treatment
+
+		annotation SummarizationSetBy = User
+
+	/// Test that fails if the treatment stops working.
+	column 'Guarded By'
+		dataType: string
+		lineageTag: 30590144-b7ba-559e-835b-fbea6b165bce
+		summarizeBy: none
+		sourceColumn: Guarded By
+
+		annotation SummarizationSetBy = User
+
+	partition 'Data Issue' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("mart_data_quality_issue"),
+				    Kept = Table.SelectColumns(Source, {"issue", "issue_sort", "n_affected", "unit", "treatment", "guarded_by"}),
+				    Renamed = Table.RenameColumns(Kept, {{"issue", "Issue"}, {"unit", "Unit"}, {"treatment", "Treatment"}, {"guarded_by", "Guarded By"}})
+				in
+				    Renamed

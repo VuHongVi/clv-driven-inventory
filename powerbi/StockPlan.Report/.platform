@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.1.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "StockPlan"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8f590666-db80-4610-b172-465791aa66e8"
+  }
+}

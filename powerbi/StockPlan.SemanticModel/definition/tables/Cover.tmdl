@@ -1,0 +1,17 @@
+/// Safety factor of a stock rule: order up to this many times the demand that is expected until the next delivery.
+table Cover
+	lineageTag: db1e64d0-eec0-5cf3-8633-c2838d96cadf
+
+	column Cover
+		dataType: double
+		formatString: 0.0
+		lineageTag: 48f5f15e-d69c-5349-8bf5-88cc16bcd706
+		summarizeBy: none
+		sourceColumn: [Cover]
+
+		annotation SummarizationSetBy = User
+
+	partition Cover = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS ( DISTINCT ( 'Policy Replay'[cover] ), "Cover", 'Policy Replay'[cover] )

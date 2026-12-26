@@ -1,0 +1,44 @@
+/// From the figure that a quick filter gives to net product sales, step by step.
+table 'Sales Step'
+	lineageTag: d6278462-a8a7-553e-a3d3-0bc9230bf3a4
+
+	/// What happens in this step.
+	column Step
+		dataType: string
+		lineageTag: 61216b7c-aba6-5de0-8f4b-09284e475341
+		summarizeBy: none
+		sourceColumn: Step
+		sortByColumn: step_sort
+
+		annotation SummarizationSetBy = User
+
+	/// Order of the steps.
+	column step_sort
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 2ead1dc5-4795-5d4e-832b-48fc020afb1f
+		summarizeBy: none
+		sourceColumn: step_sort
+
+		annotation SummarizationSetBy = User
+
+	/// Pounds added or removed.
+	column amount_gbp
+		dataType: double
+		isHidden
+		lineageTag: 0a39d367-479c-58be-bffe-884a58b1c86a
+		summarizeBy: none
+		sourceColumn: amount_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition 'Sales Step' = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("mart_sales_reconciliation"),
+				    Kept = Table.SelectColumns(Source, {"step_name", "step_sort", "amount_gbp"}),
+				    Renamed = Table.RenameColumns(Kept, {{"step_name", "Step"}})
+				in
+				    Renamed

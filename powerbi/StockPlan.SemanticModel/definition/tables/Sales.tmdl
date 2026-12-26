@@ -1,0 +1,86 @@
+/// Product sales. Grain: invoice line, without orders that were undone within 24 hours.
+table Sales
+	lineageTag: 28bf3813-3b90-5614-ab9a-481bbbb19fb3
+
+	/// Day. Joins to dim_date.
+	column date_day
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: c252909a-b122-5b39-8a0f-0aae44d60dbc
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Product. Joins to dim_product.
+	column product_key
+		dataType: string
+		isHidden
+		lineageTag: 5b8cd5be-fe7e-53fd-a396-37dd1a7ea7dd
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = User
+
+	/// Customer, 'unknown' when not recorded. Joins to dim_customer.
+	column customer_key
+		dataType: string
+		isHidden
+		lineageTag: f446f650-330e-5aed-82a7-48ee310970de
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	/// Joins to dim_country.
+	column country_key
+		dataType: string
+		isHidden
+		lineageTag: 2a807b0c-e5f5-53c6-bcb3-7ff89063c33d
+		summarizeBy: none
+		sourceColumn: country_key
+
+		annotation SummarizationSetBy = User
+
+	/// Units sold.
+	column units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 08b705b8-0c24-5872-80d2-7a1995950993
+		summarizeBy: none
+		sourceColumn: units
+
+		annotation SummarizationSetBy = User
+
+	/// Units times price.
+	column sales_gbp
+		dataType: double
+		isHidden
+		lineageTag: febbe693-7d90-57cc-ae7e-e7b04600b1d0
+		summarizeBy: none
+		sourceColumn: sales_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// True when the line is larger than 8 weeks of normal sales of the product and than 24 units.
+	column is_bulk_order
+		dataType: boolean
+		isHidden
+		lineageTag: dd2fa491-3c3b-53b0-915e-430a48117f9d
+		summarizeBy: none
+		sourceColumn: is_bulk_order
+
+		annotation SummarizationSetBy = User
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = LoadTable("fct_order_line"),
+				    Kept = Table.SelectColumns(Source, {"date_day", "product_key", "customer_key", "country_key", "units", "sales_gbp", "is_bulk_order"})
+				in
+				    Kept

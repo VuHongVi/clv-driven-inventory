@@ -196,6 +196,8 @@ def lever_table(
         ["quote_bulk", "follow_season", "faster_supply"], steps[:-1], steps[1:], strict=True
     ):
         add(lever, year[after], year[before], (learned[before], learned[after]))
+    both = (learned["simple"], learned["recommended"])
+    add("both_rule_changes", year["recommended"], year["simple"], both)
 
     # Ideas that treat valuable products or customers better, each on top of the recommended rule.
     # Sizes per class are always learned on the other half-year: the more classes, the easier it is
