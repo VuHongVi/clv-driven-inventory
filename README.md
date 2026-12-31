@@ -228,4 +228,4 @@ Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository, [doi.org/1
 
 ## Licence
 
-Data: CC BY 4.0, as stated above.
+Code: [MIT](LICENSE). Data: CC BY 4.0, as stated above.
