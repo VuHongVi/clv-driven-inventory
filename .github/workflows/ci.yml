@@ -69,6 +69,12 @@ jobs:
           dbt build --select decision
           cp dbt/target/run_results.json decision_results.json
 
+      - name: The saving when an assumption fails, check against the published numbers
+        run: |
+          cp results/robustness.json published_robustness.json
+          python -m clv_inventory.robustness
+          python ci/compare_metrics.py published_robustness.json results/robustness.json
+
       - run: python -m clv_inventory.export core_results.json decision_results.json
       - run: python -m clv_inventory.figures
       - run: dbt docs generate --static

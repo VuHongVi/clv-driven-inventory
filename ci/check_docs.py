@@ -1,4 +1,4 @@
-"""The numbers in the README, its figure and the executive report must be the ones in results/metrics.json.
+"""The numbers in the README, its figure and the executive report must be the ones in results/.
 
 Run:  python ci/check_docs.py
 """
@@ -27,7 +27,37 @@ def gbp(value: float, digits: int = -3) -> str:
     return f"{'−' if value < 0 else ''}£{abs(round(value, digits)):,.0f}"
 
 
-def expected_phrases(m: dict) -> dict[str, list[str]]:
+def range_gbp(case: dict) -> str:
+    return f"{gbp(case['saving_gbp'])} | {gbp(case['saving_low_gbp'])} to {gbp(case['saving_high_gbp'])}"
+
+
+def expected_conditions(r: dict) -> tuple[list[str], list[str]]:
+    """What has to stand next to the headline: in the README and the executive report, and in the README."""
+    example, twice, priced = r["example_order"], r["billed_twice"], r["bulk_at_invoiced_price"]
+    if example["n_credit_notes"] or example["n_later_orders"]:
+        sys.exit("The bulk order used as an example was credited or repeated. Choose another one.")
+    shared = [
+        *(f"{case['accepted_share']:.0%} | {range_gbp(case)}" for case in r["by_acceptance"]),
+        f"nobody has to wait | {range_gbp(r['season_rule_alone'])}",
+        f"about {r['bulk_rule_pays_from_share']:.0%} acceptance",
+        f"Ten customers place {r['bulk_buyers']['share_of_ten']:.0%} of all bulk sales",
+        f"among the {r['bulk_buyers']['lowest_sales_rank_of_ten']} largest customers",
+        f"{example['units']} cat bowls, {example['normal_weeks']:.0f} normal weeks of sales",
+        f"from {example['simple_level_that_monday']:.0f} bowls to {example['simple_level_next_monday']:,.0f}",
+        f"{gbp(r['call_list']['at_risk_after_credits_gbp'])} of yearly sales",
+    ]
+    readme = [
+        f"{twice['n_lines']} order lines",
+        f"{gbp(twice['saving_gbp'], 0)} instead of",
+        f"credit notes of the same year it is {gbp(r['call_list']['at_risk_after_credits_gbp'], 0)}",
+        f"{1 - priced['bulk_sales_as_invoiced_gbp'] / priced['bulk_sales_at_average_price_gbp']:.0%} less",
+        f"{gbp(priced['saving_if_all_accept_gbp'])} if every buyer accepts and "
+        f"{gbp(priced['saving_if_half_accept_gbp'])} if half do",
+    ]
+    return shared, readme
+
+
+def expected_phrases(m: dict, r: dict) -> dict[str, list[str]]:
     stock, order, customers = m["stock"], m["next_order"], m["customers"]
     levers, simple, new = stock["levers"], stock["simple"], stock["recommended"]
     calls, past, trial = customers["call_list"], customers["backtest"], customers["call_test"]
@@ -78,25 +108,29 @@ def expected_phrases(m: dict) -> dict[str, list[str]]:
         gbp(stock["bulk"]["sales_per_year_gbp"]),
     ]
     figure = [f"Backtest on {past['n_dates']} dates"]
+    conditions, conditions_readme = expected_conditions(r)
     return {
-        "README.md": shared + readme,
-        "docs/executive_report.md": shared + report,
+        "README.md": shared + readme + conditions + conditions_readme,
+        "docs/executive_report.md": shared + report + conditions,
         "docs/images/pipeline_dark.svg": figure,
         "docs/images/pipeline_light.svg": figure,
     }
 
 
 def main() -> None:
-    metrics = json.loads((ROOT / "results" / "metrics.json").read_text(encoding="utf-8"))
+    metrics, robustness = (
+        json.loads((ROOT / "results" / f"{name}.json").read_text(encoding="utf-8"))
+        for name in ("metrics", "robustness")
+    )
     missing = [
         f"{name}: {phrase}"
-        for name, phrases in expected_phrases(metrics).items()
+        for name, phrases in expected_phrases(metrics, robustness).items()
         for phrase in phrases
         if phrase not in (ROOT / name).read_text(encoding="utf-8")
     ]
     if missing:
-        sys.exit("Numbers in the documents that do not match results/metrics.json:\n" + "\n".join(missing))
-    print("The documents match results/metrics.json")
+        sys.exit("Numbers in the documents that do not match results/:\n" + "\n".join(missing))
+    print("The documents match results/metrics.json and results/robustness.json")
 
 
 if __name__ == "__main__":

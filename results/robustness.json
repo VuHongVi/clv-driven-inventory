@@ -1,0 +1,73 @@
+{
+  "by_acceptance": [
+    {
+      "accepted_share": 1.0,
+      "saving_gbp": 122958.33872967202,
+      "saving_low_gbp": 103706.57788151655,
+      "saving_high_gbp": 141843.45405222892
+    },
+    {
+      "accepted_share": 0.8,
+      "saving_gbp": 95914.43671328365,
+      "saving_low_gbp": 79452.17697856486,
+      "saving_high_gbp": 112482.61059055217
+    },
+    {
+      "accepted_share": 0.6,
+      "saving_gbp": 68870.53469689522,
+      "saving_low_gbp": 53891.20938323776,
+      "saving_high_gbp": 83332.75649346346
+    },
+    {
+      "accepted_share": 0.5,
+      "saving_gbp": 55348.58368870104,
+      "saving_low_gbp": 40495.394330431845,
+      "saving_high_gbp": 69288.75511566736
+    },
+    {
+      "accepted_share": 0.4,
+      "saving_gbp": 41826.632680506795,
+      "saving_low_gbp": 26663.29440073889,
+      "saving_high_gbp": 56214.42107571507
+    }
+  ],
+  "bulk_rule_pays_from_share": 0.3654171119051659,
+  "season_rule_alone": {
+    "saving_gbp": 29038.327623369638,
+    "saving_low_gbp": 19565.412127640215,
+    "saving_high_gbp": 39013.17876098485
+  },
+  "bulk_buyers": {
+    "n_customers": 481,
+    "share_of_ten": 0.6506872973328899,
+    "lowest_sales_rank_of_ten": 19
+  },
+  "billed_twice": {
+    "n_lines": 264,
+    "n_customers": 95,
+    "sales_gbp": 41428.520000000004,
+    "saving_gbp": 120761.88293337927,
+    "saving_low_gbp": 100761.15295286612,
+    "saving_high_gbp": 140601.1961503406
+  },
+  "bulk_at_invoiced_price": {
+    "bulk_sales_at_average_price_gbp": 338048.775204855,
+    "bulk_sales_as_invoiced_gbp": 280768.24941176473,
+    "saving_if_all_accept_gbp": 91571.82448610611,
+    "saving_if_half_accept_gbp": 52602.332341680245
+  },
+  "call_list": {
+    "sales_gbp": 351049.291,
+    "credited_gbp": 38637.42,
+    "at_risk_before_credits_gbp": 133928.0980293574,
+    "at_risk_after_credits_gbp": 120926.98168226553
+  },
+  "example_order": {
+    "units": 888,
+    "normal_weeks": 92.352,
+    "n_credit_notes": 0,
+    "n_later_orders": 0,
+    "simple_level_that_monday": 84.375,
+    "simple_level_next_monday": 1010.4166666666665
+  }
+}

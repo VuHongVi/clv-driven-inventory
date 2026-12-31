@@ -18,6 +18,12 @@ The source is one Excel workbook with two sheets and 1,067,371 rows. It is an ex
 | 8 | One product, several names | Distinct names per code | 600 products | The name used most often | `unique` on `product_key` |
 | 9 | Bulk orders that hide normal demand | More than 8 weeks of normal sales | 3,503 rows | Flagged, kept apart from regular demand | unit test `flags_bulk_orders_without_looking_ahead` |
 
+## Known, and left in
+
+**Some orders were credited and billed again.** Customer 15749 ordered for £22,998 on 11 January 2011. On 18 April the whole order was credited, and twelve minutes later it was billed again at lower prices, for £21,536. The credit note is in the returns, so net sales are right. But the sales before returns hold the order twice, and the customer model counts two orders where there was one.
+
+264 lines of 95 customers follow this pattern, £41,000 in total: a credit note cancels an earlier sale in full, and the same customer gets the same quantity of the same product on a new invoice within three days. `python -m clv_inventory.robustness` finds them and computes the saving without them.
+
 ## Where every row goes
 
 | Meaning | Rows |
